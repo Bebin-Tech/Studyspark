@@ -68,6 +68,8 @@ The dashboard and Analytics page calculate progress from saved documents, summar
 
 **Live password reset email (user-verified).** The user ran the SMTP verification script from PowerShell against the isolated preview on port 5001 with a separate test account. Both the password reset email and the confirmation email arrived. The reset link worked once, and the new password worked at sign-in.
 
+**Main app upgrade and smoke test (user-verified).** The user ran the guarded upgrade script from PowerShell and restarted the main app on port 5000. The separate HTTP session passed the health, sign-in page, password reset form, updated notes-audio script, and protected dashboard redirect checks.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m flask --app run db check
