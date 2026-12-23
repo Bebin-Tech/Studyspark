@@ -1,30 +1,61 @@
 import os
+from pathlib import Path
+from tempfile import gettempdir
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, redirect, session, url_for
 from flask_login import current_user, logout_user
 from sqlalchemy import event
+from sqlalchemy.engine import make_url
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.extensions import csrf, db, limiter, login, migrate
 
 
 def create_app(test_config=None):
     load_dotenv()
-    app = Flask(__name__, instance_relative_config=True)
+    hosted = os.getenv("VERCEL") == "1"
+    instance = str(Path(gettempdir()) / "studyspark") if hosted else None
+    reset_base_url = os.getenv("RESET_BASE_URL", "")
+    rate_limit_storage = os.getenv("RATELIMIT_STORAGE_URI")
+    if hosted:
+        deployment_host = os.getenv("VERCEL_URL")
+        if deployment_host and not reset_base_url:
+            reset_base_url = f"https://{deployment_host}"
+        rate_limit_storage = rate_limit_storage or os.getenv("REDIS_URL") or os.getenv("KV_URL")
+    app = Flask(__name__, instance_path=instance, instance_relative_config=True)
     app.config.from_object("config.Config")
     app.config.from_mapping(
-        RESET_BASE_URL=os.getenv("RESET_BASE_URL", ""),
+        RESET_BASE_URL=reset_base_url,
         SMTP_HOST=os.getenv("SMTP_HOST", ""),
         SMTP_PORT=os.getenv("SMTP_PORT", "587"),
         SMTP_SECURITY=os.getenv("SMTP_SECURITY", "starttls"),
         SMTP_USERNAME=os.getenv("SMTP_USERNAME", ""),
         SMTP_PASSWORD=os.getenv("SMTP_PASSWORD", ""),
         SMTP_FROM=os.getenv("SMTP_FROM", ""),
+        VERCEL_HOSTED=hosted,
+        RATELIMIT_STORAGE_URI=rate_limit_storage or "memory://",
+        MAX_UPLOAD_BYTES=4 * 1024 * 1024 if hosted else 12 * 1024 * 1024,
     )
     if test_config is not None:
         app.config.update(test_config)
     if not app.secret_key:
         raise RuntimeError("Set SECRET_KEY in .env before starting StudySpark.")
+    database = make_url(app.config["SQLALCHEMY_DATABASE_URI"])
+    if database.drivername in {"postgres", "postgresql"}:
+        database = database.set(drivername="postgresql+psycopg")
+        app.config["SQLALCHEMY_DATABASE_URI"] = database
+    if hosted:
+        if database.get_backend_name() != "postgresql":
+            raise RuntimeError("Vercel requires a persistent PostgreSQL DATABASE_URL.")
+        if not app.config["RATELIMIT_STORAGE_URI"].startswith(("redis://", "rediss://")):
+            raise RuntimeError("Vercel requires a shared Redis RATELIMIT_STORAGE_URI.")
+        app.config.update(
+            SESSION_COOKIE_SECURE=True,
+            MAX_CONTENT_LENGTH=4_500_000,
+            SQLALCHEMY_ENGINE_OPTIONS={"pool_size": 3, "max_overflow": 2, "pool_pre_ping": True},
+        )
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)
     os.makedirs(app.instance_path, exist_ok=True)
 
     db.init_app(app)

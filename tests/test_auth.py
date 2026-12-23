@@ -446,3 +446,60 @@ def test_reward_streak_and_points_use_distinct_quizzes():
     assert rewards({1, 2}, days, today) == {
         "points": 20, "streak": 3, "badges": ["First quiz", "Three-day streak"],
     }
+
+def test_hosted_reset_publishes_to_queue(app, monkeypatch):
+    from unittest.mock import Mock
+    from app.services.mail_service import PASSWORD_MAIL_TOPIC
+
+    publisher = Mock()
+    monkeypatch.setattr("vercel.queue.sync.QueueClient", publisher)
+    app.config.update(VERCEL_HOSTED=True, RESET_BASE_URL="https://study.example.test",
+                      SMTP_HOST="smtp.example.test", SMTP_PORT=587, SMTP_SECURITY="starttls",
+                      SMTP_FROM="study@example.test", SMTP_USERNAME="", SMTP_PASSWORD="")
+    client = app.test_client()
+    assert submit(client, "/forgot-password", email="unknown@example.com").status_code == 200
+    publisher.return_value.send.assert_called_once_with(
+        PASSWORD_MAIL_TOPIC, {"kind": "reset", "email": "unknown@example.com", "reset_path": "/reset"},
+        retention=600,
+    )
+
+
+def test_hosted_password_worker_sends_mail_in_app_context(app, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from app.services import vercel_mail_worker
+
+    app.config.update(VERCEL_HOSTED=True, RESET_BASE_URL="https://study.example.test",
+                      SMTP_HOST="smtp.example.test", SMTP_PORT=587, SMTP_SECURITY="starttls",
+                      SMTP_FROM="study@example.test", SMTP_USERNAME="", SMTP_PASSWORD="")
+    assert register(app.test_client()).status_code == 303
+    monkeypatch.setattr(vercel_mail_worker, "worker_app", lambda: app)
+    mail = Mock()
+    monkeypatch.setattr("app.routes.auth.send_mail", mail)
+    vercel_mail_worker.send_password_mail(SimpleNamespace(payload={
+        "kind": "reset", "email": "student@example.com", "reset_path": "/reset",
+    }))
+    vercel_mail_worker.send_password_mail(SimpleNamespace(payload={
+        "kind": "confirmation", "email": "student@example.com", "reset_path": "",
+    }))
+    assert mail.call_args_list[0].args[1] == "Reset your StudySpark password"
+    assert "https://study.example.test/reset#" in mail.call_args_list[0].args[2]
+    assert mail.call_args_list[1].args[1] == "Your StudySpark password was reset"
+
+
+def test_vercel_requires_persistent_storage_and_sets_https_defaults(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    with pytest.raises(RuntimeError, match="persistent PostgreSQL"):
+        create_app({"SECRET_KEY": "test-only", "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})
+
+    app = create_app({
+        "SECRET_KEY": "test-only",
+        "SQLALCHEMY_DATABASE_URI": "postgres://student:unused@db.example.test/study",
+        "RATELIMIT_STORAGE_URI": "rediss://redis.example.test:6379",
+        "RATELIMIT_ENABLED": False,
+    })
+    assert app.config["SESSION_COOKIE_SECURE"]
+    assert app.config["MAX_UPLOAD_BYTES"] == 4 * 1024 * 1024
+    assert app.test_client().get("/api/health").json == {"status": "ok"}
+    with app.app_context():
+        assert db.engine.url.drivername == "postgresql+psycopg"

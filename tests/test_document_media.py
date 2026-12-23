@@ -1,18 +1,14 @@
-from pathlib import Path
-
 import pymupdf
-import pytest
 
 from app import create_app
 from app.services.document_service import extract_text
 from app.services.report_service import text_pdf
 
 
-def test_scanned_pdf_uses_local_tessdata(monkeypatch):
+def test_scanned_pdf_uses_bundled_tessdata(monkeypatch, tmp_path):
     monkeypatch.delenv("TESSDATA_PREFIX", raising=False)
     app = create_app({"TESTING": True, "SECRET_KEY": "test-only"})
-    if not (Path(app.instance_path) / "tessdata" / "eng.traineddata").is_file():
-        pytest.skip("Install the local English Tesseract language data to run this OCR test.")
+    app.instance_path = str(tmp_path)
     with pymupdf.open() as source, pymupdf.open() as scan:
         page = source.new_page()
         page.insert_text((45, 70), "StudySpark scanned notes", fontsize=24)

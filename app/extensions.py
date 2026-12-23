@@ -1,3 +1,4 @@
+from flask import current_app, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager
@@ -9,4 +10,12 @@ db = SQLAlchemy()
 migrate = Migrate()
 login = LoginManager()
 csrf = CSRFProtect()
-limiter = Limiter(get_remote_address, storage_uri="memory://")
+
+
+def client_address():
+    if current_app.config["VERCEL_HOSTED"]:
+        return request.headers.get("x-vercel-forwarded-for") or get_remote_address()
+    return get_remote_address()
+
+
+limiter = Limiter(client_address)

@@ -7,7 +7,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db, limiter
 from app.models import User, UserProfile
-from app.services.mail_service import enqueue, mail_ready, send_mail
+from app.services.mail_service import enqueue, mail_ready, publish_password_mail, send_mail
 
 auth = Blueprint("auth", __name__)
 DUMMY_HASH = generate_password_hash("unused-password")
@@ -32,6 +32,22 @@ def deliver_reset(email, reset_path):
               "If you did not request a reset, you can ignore this email.")
 
 
+def deliver_password_mail(kind, email, reset_path):
+    if kind == "reset":
+        deliver_reset(email, reset_path)
+    elif kind == "confirmation":
+        send_mail(email, "Your StudySpark password was reset",
+                  "Your StudySpark password was changed. If you did not make this change, request a new password reset.")
+    else:
+        raise ValueError("Unknown password mail job.")
+
+
+def queue_password_mail(kind, email, reset_path=""):
+    if current_app.config["VERCEL_HOSTED"]:
+        return publish_password_mail(kind, email, reset_path)
+    return enqueue(deliver_password_mail, kind, email, reset_path)
+
+
 @auth.route("/forgot-password", methods=["GET", "POST"])
 @limiter.limit("6/minute", methods=["POST"])
 @limiter.limit("3/hour", key_func=lambda: request.form.get("email", "").strip().casefold()[:254],
@@ -43,7 +59,7 @@ def forgot_password():
         email = validate_email(request.form.get("email", ""), check_deliverability=False).normalized.casefold()
     except EmailNotValidError:
         return render_template("account.html", mode="forgot", error="Enter a valid email address."), 400
-    if not mail_ready() or not enqueue(deliver_reset, email, url_for("auth.reset")):
+    if not mail_ready() or not queue_password_mail("reset", email, url_for("auth.reset")):
         return render_template("account.html", mode="forgot", error="Password reset email is temporarily unavailable."), 503
     return render_template("account.html", mode="forgot",
                            notice="If an account uses that email address, a reset link will be sent.")
@@ -136,7 +152,6 @@ def reset(token):
     if not changed:
         return "This reset link is invalid or expired.", 400
     if mail_ready():
-        enqueue(send_mail, user.email, "Your StudySpark password was reset",
-                "Your StudySpark password was changed. If you did not make this change, request a new password reset.")
+        queue_password_mail("confirmation", user.email)
     session.clear()
     return redirect(url_for("auth.sign_in"), code=303)

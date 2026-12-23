@@ -38,7 +38,7 @@ Set `RESET_BASE_URL` to the origin students use to reach StudySpark. Use HTTPS o
 
 On the sign-in page, choose **Forgot password?** and enter the account email. The email link expires after 30 minutes and requires JavaScript to open. A successful reset invalidates older links and existing sign-in sessions, then sends a confirmation email. Delivery runs in a bounded background queue in the app process. If the app stops before delivery, request another link after restarting it.
 
-To enable OCR for scanned PDF pages, put the [English Tesseract language data](https://github.com/tesseract-ocr/tessdata_fast/blob/main/eng.traineddata) at `instance/tessdata/eng.traineddata`, or set `TESSDATA_PREFIX` to an existing trained-data directory.
+StudySpark includes [English Tesseract language data](https://github.com/tesseract-ocr/tessdata_fast/blob/main/eng.traineddata) for OCR on scanned PDFs. Set `TESSDATA_PREFIX` to use another trained-data directory.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
@@ -58,6 +58,14 @@ For an existing installation, run `.\.venv\Scripts\python.exe -m flask --app run
 
 The dashboard and Analytics page calculate progress from saved documents, summaries, quiz attempts, and planner tasks. The Analytics page provides a downloadable A4 report and chart data tables. Chart rendering uses Chart.js.
 
+## Vercel preview
+
+Use the Flask preset and the included WSGI entrypoint. Configure a dedicated PostgreSQL database through `DATABASE_URL` and shared rate-limit storage through `RATELIMIT_STORAGE_URI`, `REDIS_URL`, or `KV_URL`. Generate a separate `SECRET_KEY` for the preview and set `OPENAI_API_KEY` and the SMTP settings in the Vercel project environment. The reset email worker uses Vercel Queues and requires the project's Vercel OIDC identity. [Vercel Flask deployment](https://vercel.com/docs/frameworks/backend/flask) · [Vercel Queues](https://vercel.com/docs/queues)
+
+Run the database migration against the dedicated PostgreSQL database before deploying. Preview reset links use the Vercel deployment URL by default. Set `RESET_BASE_URL` to a stable HTTPS origin if you use a custom domain. Use SMTP port 587 with STARTTLS or 465 with implicit TLS. [Vercel email delivery](https://vercel.com/kb/guide/sending-emails-from-an-application-on-vercel)
+
+Vercel previews accept uploads up to 4 MiB and include the English OCR data. The CLI upload excludes local environment files, databases, and test data. [Vercel function limits](https://vercel.com/docs/functions/limitations#request-body-size)
+
 ## Verification
 
 **Live microphone transcription (user-verified).** In the StudySpark assistant, the user clicked **Dictate** and spoke “StudySpark microphone test.” The **Question** field displayed that phrase and the status showed “Dictation added to your question.” The user left the question unsubmitted.
@@ -71,6 +79,8 @@ The dashboard and Analytics page calculate progress from saved documents, summar
 **Main app upgrade and smoke test (user-verified).** The user ran the guarded upgrade script from PowerShell and restarted the main app on port 5000. The separate HTTP session passed the health, sign-in page, password reset form, updated notes-audio script, and protected dashboard redirect checks.
 
 **Redesigned main app smoke test (user-verified).** The user ran the updated guarded upgrade script from PowerShell on port 5000. The separate HTTP session passed the health check, redesigned sign-in, registration, and password reset pages, styling and password visibility script checks, and the protected dashboard redirect.
+
+**Vercel preview smoke test.** A separate HTTP session verified account registration and sign-in, access isolation, TXT and DOCX uploads, scanned PDF OCR, original downloads, revision scheduling, and PDF reports. Saved flashcards, Tamil PDF text, and quiz grading were verified with synthetic records in the preview PostgreSQL database. Live OpenAI generation and SMTP delivery require credentials in the preview environment and were not verified on Vercel.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip check

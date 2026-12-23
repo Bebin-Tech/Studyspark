@@ -9,7 +9,6 @@ from docx.opc.exceptions import PackageNotFoundError
 from flask import current_app, has_app_context
 from lxml.etree import XMLSyntaxError
 
-MAX_UPLOAD = 12 * 1024 * 1024
 MAX_TEXT = 500_000
 
 
@@ -40,6 +39,10 @@ def extract_text(filename, original):
                     local_data = Path(current_app.instance_path) / "tessdata"
                     if (local_data / "eng.traineddata").is_file():
                         tessdata = str(local_data)
+                if not tessdata:
+                    bundled = Path(__file__).resolve().parents[1] / "ocr"
+                    if (bundled / "eng.traineddata").is_file():
+                        tessdata = str(bundled)
                 for page in pdf:
                     page_text = page.get_text()
                     if not page_text.strip() and tessdata:

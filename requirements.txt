@@ -1,13 +1,1 @@
-Flask
-Flask-SQLAlchemy
-Flask-Migrate
-Flask-Login
-Flask-WTF
-Flask-Limiter
-email-validator
-python-dotenv
-openai
-PyMuPDF
-python-docx
-reportlab
-pytest
+-e .[test]

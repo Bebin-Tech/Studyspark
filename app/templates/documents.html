@@ -4,7 +4,7 @@
 <h1>Documents</h1>
 <section class="panel">
   <h2>Upload notes</h2>
-  <p>PDF, DOCX, or UTF-8 text up to 12 MB.</p>
+  <p>PDF, DOCX, or UTF-8 text up to {{ config.MAX_UPLOAD_BYTES // 1048576 }} MB.</p>
   {% if error %}<p role="alert">{{ error }}</p>{% endif %}
   <form method="post" enctype="multipart/form-data" action="{{ url_for('documents.library') }}" id="upload-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -1,7 +1,7 @@
 from io import BytesIO
 from pathlib import Path
 
-from flask import Blueprint, abort, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, current_app, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
@@ -9,7 +9,7 @@ from werkzeug.utils import secure_filename
 from app.models.activity import record_activity
 from app.extensions import db, limiter
 from app.models.documents import Document, ExtractedContent, Subject
-from app.services.document_service import MAX_UPLOAD, extract_text
+from app.services.document_service import extract_text
 
 documents = Blueprint("documents", __name__, url_prefix="/documents")
 
@@ -41,9 +41,10 @@ def library():
         title = title or Path(filename).stem
         if not filename or len(filename) > 255 or not 1 <= len(title) <= 160 or len(subject_name) > 80:
             raise ValueError("Check the filename, title, and subject lengths.")
-        original = upload.stream.read(MAX_UPLOAD + 1)
-        if not original or len(original) > MAX_UPLOAD:
-            raise ValueError("Choose a nonempty file no larger than 12 MB.")
+        limit = current_app.config["MAX_UPLOAD_BYTES"]
+        original = upload.stream.read(limit + 1)
+        if not original or len(original) > limit:
+            raise ValueError(f"Choose a nonempty file no larger than {limit // (1024 * 1024)} MB.")
         extracted = extract_text(filename, original)
     except ValueError as exc:
         return render_template("documents.html", files=files, query=query, error=str(exc)), 400
