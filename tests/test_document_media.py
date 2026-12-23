@@ -22,8 +22,11 @@ def test_scanned_pdf_uses_local_tessdata(monkeypatch):
             assert extract_text("scan.pdf", scan.tobytes()) == "StudySpark scanned notes"
 
 
-def test_tamil_pdf_embeds_font():
+def test_tamil_pdf_preserves_logical_text_across_pages():
     sample = "\u0ba4\u0bae\u0bbf\u0bb4\u0bcd \u0bae\u0bca\u0bb4\u0bbf"
-    with pymupdf.open(stream=text_pdf("Study Notes", sample).getvalue()) as pdf:
+    paragraphs = [f"{index}. {sample}" for index in range(60)]
+    with pymupdf.open(stream=text_pdf("Study Notes", "\n".join(paragraphs)).getvalue()) as pdf:
+        assert len(pdf) > 1
         assert any("Noto Sans Tamil" in font[3] for font in pdf[0].get_fonts())
-        assert ("\u0ba4\u0bae\u0bbf") in pdf[0].get_text()
+        copied = "".join(page.get_text() for page in pdf).splitlines()
+        assert copied == ["StudySpark", "Study Notes", *paragraphs]
