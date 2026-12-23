@@ -15,15 +15,14 @@ Copy-Item .env.example .env
 $studySparkSecret = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
 (Get-Content .env) -replace '^SECRET_KEY=$', "SECRET_KEY=$studySparkSecret" | Set-Content -Encoding ascii .env
 .\.venv\Scripts\python.exe -m flask --app run db upgrade
-.\.venv\Scripts\python.exe -m flask --app run run --host 127.0.0.1 --port 5000
+.\.venv\Scripts\python.exe run.py
 ```
 
-Open [the health endpoint](http://127.0.0.1:5000/api/health) to check the server.
-Open [StudySpark](http://127.0.0.1:5000) to create an account.
+Open [StudySpark](http://127.0.0.1:5000) or check [the health endpoint](http://127.0.0.1:5000/api/health). The launcher reserves the loopback port exclusively on Windows. If another process owns it, stop the old StudySpark process or set `STUDYSPARK_PORT` in `.env` to use another port.
 
 Password reset tokens expire after 30 minutes. A successful reset invalidates the token and existing sessions. A future email integration can issue links using `issue_reset_token`.
 
-To enable OCR for scanned PDF pages, install Tesseract language data and set `TESSDATA_PREFIX` to the directory containing the trained data before starting Flask.
+To enable OCR for scanned PDF pages, put the [English Tesseract language data](https://github.com/tesseract-ocr/tessdata_fast/blob/main/eng.traineddata) at `instance/tessdata/eng.traineddata`, or set `TESSDATA_PREFIX` to an existing trained-data directory.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest

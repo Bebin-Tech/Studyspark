@@ -6,6 +6,7 @@ from pathlib import Path
 import pymupdf
 from docx import Document
 from docx.opc.exceptions import PackageNotFoundError
+from flask import current_app, has_app_context
 from lxml.etree import XMLSyntaxError
 
 MAX_UPLOAD = 12 * 1024 * 1024
@@ -35,6 +36,10 @@ def extract_text(filename, original):
                     raise ValueError("Use an unlocked PDF with at most 100 pages.")
                 pages = []
                 tessdata = os.environ.get("TESSDATA_PREFIX")
+                if not tessdata and has_app_context():
+                    local_data = Path(current_app.instance_path) / "tessdata"
+                    if (local_data / "eng.traineddata").is_file():
+                        tessdata = str(local_data)
                 for page in pdf:
                     page_text = page.get_text()
                     if not page_text.strip() and tessdata:

@@ -6,6 +6,7 @@
   line-height: 1.55;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
 .shell { min-height: 100vh; display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
 aside { background: white; border-right: 1px solid #e4e5f0; padding: 1.5rem; }
