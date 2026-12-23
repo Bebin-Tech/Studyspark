@@ -442,6 +442,25 @@ def test_free_exam_plan_saves_a_schedule_when_ai_is_unavailable(app, monkeypatch
     assert provider.call_args.kwargs == {"max_output_tokens": 1200, "deadline": 15}
 
 
+def test_free_flashcards_retry_incomplete_generation(app, monkeypatch):
+    from unittest.mock import Mock
+
+    from app.services.ai_service import AIUnavailable
+    from app.services.study_service import make_aid
+
+    app.config["AI_PROVIDER"] = "openrouter-free"
+    provider = Mock(side_effect=[
+        AIUnavailable("AI did not return a complete response"),
+        '[{"front": "What powers the cell?", "back": "ATP."}]',
+    ])
+    monkeypatch.setattr("app.services.study_service.generate", provider)
+    with app.app_context():
+        result = make_aid("flashcards", "en", {"notes": {"title": "Cells", "text": "ATP powers the cell."}})
+    assert result == {"cards": [{"front": "What powers the cell?", "back": "ATP."}]}
+    assert provider.call_count == 2
+    assert all(call.kwargs["deadline"] == 25 for call in provider.call_args_list)
+
+
 def test_revision_schedule_adds_planner_tasks_once(app):
     from datetime import date, timedelta
     from io import BytesIO

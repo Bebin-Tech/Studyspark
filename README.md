@@ -1,6 +1,8 @@
 # StudySpark
 
-StudySpark is a local Flask application under development. Students can register, sign in, edit their profile, and sign out. Flask-Migrate manages the SQLite schema.
+StudySpark is a Flask study application. Students can register, sign in, edit their profile, and sign out. Flask-Migrate manages the schema for local SQLite and hosted PostgreSQL.
+
+The [production StudySpark app](https://studyspark-dusky-six.vercel.app) runs on Vercel with PostgreSQL, Redis rate limiting, and OpenRouter free inference. Exam study plans fall back to a schedule based on the student's notes and exam date when the free AI provider misses its deadline.
 
 The dashboard shows the signed-in student's uploaded document count and recent notes. The document library supports PDF, DOCX, and UTF-8 TXT uploads, search by title or subject, extracted text preview, original downloads, and deletion. Originals and extracted text are stored together in the database.
 
@@ -57,6 +59,12 @@ Open **Study tools** on a document to generate flashcards, find gaps in notes, c
 For an existing installation, run `.\.venv\Scripts\python.exe -m flask --app run db upgrade` before starting the updated app.
 
 The dashboard and Analytics page calculate progress from saved documents, summaries, quiz attempts, and planner tasks. The Analytics page provides a downloadable A4 report and chart data tables. Chart rendering uses Chart.js.
+
+## Vercel production
+
+Production uses a separate PostgreSQL database and a separate Redis rate-limit namespace. Apply database migrations to the production database before deploying a build with schema changes. Stage the production deployment with `vercel deploy --prod --skip-domain`, verify it at the deployment URL, and use `vercel promote <deployment>` to switch the production domain.
+
+Set `RESET_BASE_URL` to `https://studyspark-dusky-six.vercel.app` and scope `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_FROM`, `SMTP_USERNAME`, and `SMTP_PASSWORD` to Production. Redeploy after SMTP changes. Verify both the password reset and confirmation emails with a separate account and inbox before handing off the site. The Preview SMTP sandbox is for testing.
 
 ## Vercel preview
 
