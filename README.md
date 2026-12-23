@@ -40,6 +40,8 @@ The dashboard and Analytics page calculate progress from saved documents, summar
 
 **Live microphone transcription (user-verified).** In the StudySpark assistant, the user clicked **Dictate** and spoke “StudySpark microphone test.” The **Question** field displayed that phrase and the status showed “Dictation added to your question.” The user left the question unsubmitted.
 
+**Live OpenAI integration (user-verified).** The user ran the verification script from PowerShell with synthetic notes, a separate Flask session, and a temporary SQLite database. All three checks passed. The summary was generated and saved, the quiz was generated and graded with a saved score, and the study assistant answered a question and a follow-up using the notes and conversation context.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m flask --app run db check
