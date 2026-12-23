@@ -38,6 +38,8 @@ The dashboard and Analytics page calculate progress from saved documents, summar
 
 ## Verification
 
+**Live microphone transcription (user-verified).** In the StudySpark assistant, the user clicked **Dictate** and spoke “StudySpark microphone test.” The **Question** field displayed that phrase and the status showed “Dictation added to your question.” The user left the question unsubmitted.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m flask --app run db check
