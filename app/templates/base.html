@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#201a3a">
+  <meta name="theme-color" content="#eff8ff">
   <title>{% block title %}StudySpark{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
@@ -12,7 +12,7 @@
 <div class="shell">
   {% block sidebar %}
   <aside class="workspace-rail">
-    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">✦</span> StudySpark</a>
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">✦</span><span class="rail-label">StudySpark</span></a>
     {% if current_user.is_authenticated %}
     <nav aria-label="Workspace">
       {% for endpoint, label, icon, groups in [
@@ -22,12 +22,12 @@
         ('analytics.overview', 'Analytics', '▥', ('analytics',)),
         ('auth.profile', 'Profile', '◎', ('auth',))
       ] %}
-      <a href="{{ url_for(endpoint) }}"{% if request.blueprint in groups %} aria-current="{{ 'page' if request.endpoint == endpoint else 'location' }}"{% endif %}><span class="nav-icon" aria-hidden="true">{{ icon }}</span>{{ label }}</a>
+      <a href="{{ url_for(endpoint) }}"{% if request.blueprint in groups %} aria-current="{{ 'page' if request.endpoint == endpoint else 'location' }}"{% endif %}><span class="nav-icon" aria-hidden="true">{{ icon }}</span><span class="rail-label">{{ label }}</span></a>
       {% endfor %}
     </nav>
     <a class="rail-account" href="{{ url_for('auth.profile') }}">
       <span class="account-avatar" aria-hidden="true">{{ current_user.profile.full_name[0]|upper }}</span>
-      <span>{{ current_user.profile.full_name }}</span>
+      <span class="rail-label">{{ current_user.profile.full_name }}</span>
     </a>
     {% endif %}
   </aside>

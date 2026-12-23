@@ -90,6 +90,8 @@ To use free inference on the protected preview, set `AI_PROVIDER=openrouter-free
 
 **Redesigned main app smoke test (user-verified).** The user ran the updated guarded upgrade script from PowerShell on port 5000. The separate HTTP session passed the health check, redesigned sign-in, registration, and password reset pages, styling and password visibility script checks, and the protected dashboard redirect.
 
+**Vercel production navigation smoke test.** Separate Chrome sessions verified the white and sky-blue redesign on the staged deployment and the public production URL. On desktop, the sidebar expanded on pointer entry and keyboard focus, collapsed on pointer exit, and kept the main content in place. At a 390 px mobile viewport with touch emulation, tapping Documents opened the page and highlighted the active link.
+
 **Vercel preview smoke test.** A separate HTTP session verified account registration and sign-in, access isolation, TXT and DOCX uploads, scanned PDF OCR, original downloads, revision scheduling, and PDF reports. Saved flashcards, Tamil PDF text, and quiz grading were verified with synthetic records in the preview PostgreSQL database.
 
 **Vercel preview live AI generation.** Separate HTTP sessions with synthetic notes verified all nine generation flows through OpenRouter’s free router. Summary, quiz, study assistant, flashcards, missing-point detection, notes comparison, answer feedback, real-world examples, and exam study plan all passed. The quiz passed on retry after an initial timeout.

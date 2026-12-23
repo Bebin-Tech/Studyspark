@@ -1,11 +1,11 @@
 <dl class="metrics">
   {% for label, value, icon, tone in [
-    ('Documents', stats.documents, '▤', 'lavender'),
-    ('Summaries', stats.summaries, '≡', 'mint'),
-    ('Quiz attempts', stats.attempts, '✓', 'peach'),
-    ('Average score', (stats.average|string + '%') if stats.average is not none else '—', '◈', 'lavender'),
-    ('Pending tasks', stats.statuses['Pending'], '◷', 'peach'),
-    ('Completed tasks', stats.statuses['Completed'], '✓', 'mint')
+    ('Documents', stats.documents, '▤', 'sky'),
+    ('Summaries', stats.summaries, '≡', 'ice'),
+    ('Quiz attempts', stats.attempts, '✓', 'blue'),
+    ('Average score', (stats.average|string + '%') if stats.average is not none else '—', '◈', 'sky'),
+    ('Pending tasks', stats.statuses['Pending'], '◷', 'blue'),
+    ('Completed tasks', stats.statuses['Completed'], '✓', 'ice')
   ] %}
   <div>
     <span class="stat-icon stat-{{ tone }}" aria-hidden="true">{{ icon }}</span>
