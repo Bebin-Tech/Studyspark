@@ -1,23 +1,29 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="panel">
-<h1>{{ {"login": "Sign in", "register": "Create account", "profile": "Your profile", "reset": "Reset password"}[mode] }}</h1>
+<h1>{{ {"login": "Sign in", "register": "Create account", "profile": "Your profile", "reset": "Reset password", "forgot": "Forgot password"}[mode] }}</h1>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+{% if email_link %}
+<p id="reset-link-error" role="alert" hidden>Open the password reset link from your email.</p>
+<noscript><p>Enable JavaScript to open your password reset link.</p></noscript>
+{% endif %}
 <form method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if email_link %}<input type="hidden" name="reset_token" value="{{ reset_token or '' }}">{% endif %}
   {% if mode in ("register", "profile") %}
   <label>Full name <input name="full_name" required maxlength="120" autocomplete="name" value="{{ current_user.profile.full_name if mode == 'profile' else '' }}"></label>
   {% endif %}
-  {% if mode in ("login", "register") %}
+  {% if mode in ("login", "register", "forgot") %}
   <label>Email <input name="email" required maxlength="254" type="email" autocomplete="email"></label>
   {% endif %}
-  {% if mode != "profile" %}
+  {% if mode in ("login", "register", "reset") %}
   <label>Password <input name="password" type="password" required maxlength="128" autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}"></label>
   {% endif %}
   {% if mode in ("register", "reset") %}
   <label>Confirm password <input name="confirm_password" type="password" required maxlength="128" autocomplete="new-password"></label>
   {% endif %}
-  <button>{{ "Sign in" if mode == "login" else "Save" }}</button>
+  <button{% if email_link and not reset_token %} disabled{% endif %}>{{ "Sign in" if mode == "login" else "Send reset link" if mode == "forgot" else "Save" }}</button>
 </form>
 {% if mode == "profile" %}
 <p>{{ current_user.email }}</p>
@@ -25,6 +31,8 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Sign out</button>
 </form>
 {% elif mode == "login" %}<a href="{{ url_for('auth.register') }}">Create account</a>
+<a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
 {% else %}<a href="{{ url_for('auth.sign_in') }}">Sign in</a>{% endif %}
 </section>
+{% if email_link %}<script defer src="{{ url_for('static', filename='js/password_reset.js') }}"></script>{% endif %}
 {% endblock %}

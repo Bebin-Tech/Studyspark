@@ -12,6 +12,15 @@ def create_app(test_config=None):
     load_dotenv()
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object("config.Config")
+    app.config.from_mapping(
+        RESET_BASE_URL=os.getenv("RESET_BASE_URL", ""),
+        SMTP_HOST=os.getenv("SMTP_HOST", ""),
+        SMTP_PORT=os.getenv("SMTP_PORT", "587"),
+        SMTP_SECURITY=os.getenv("SMTP_SECURITY", "starttls"),
+        SMTP_USERNAME=os.getenv("SMTP_USERNAME", ""),
+        SMTP_PASSWORD=os.getenv("SMTP_PASSWORD", ""),
+        SMTP_FROM=os.getenv("SMTP_FROM", ""),
+    )
     if test_config is not None:
         app.config.update(test_config)
     if not app.secret_key:

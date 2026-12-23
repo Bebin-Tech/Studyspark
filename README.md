@@ -20,7 +20,23 @@ $studySparkSecret = .\.venv\Scripts\python.exe -c "import secrets; print(secrets
 
 Open [StudySpark](http://127.0.0.1:5000) or check [the health endpoint](http://127.0.0.1:5000/api/health). The launcher reserves the loopback port exclusively on Windows. If another process owns it, stop the old StudySpark process or set `STUDYSPARK_PORT` in `.env` to use another port.
 
-Password reset tokens expire after 30 minutes. A successful reset invalidates the token and existing sessions. A future email integration can issue links using `issue_reset_token`.
+### Password reset email
+
+Set these values in `.env` and restart StudySpark. Use the sender and connection settings supplied by your SMTP provider.
+
+```dotenv
+RESET_BASE_URL=http://127.0.0.1:5000
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURITY=starttls
+SMTP_USERNAME=
+SMTP_PASSWORD=
+SMTP_FROM=
+```
+
+Set `RESET_BASE_URL` to the origin students use to reach StudySpark. Use HTTPS outside local development. Use `SMTP_SECURITY=tls` for implicit TLS, commonly on port 465. For a local SMTP capture server, use `plain` with a loopback host and leave the credentials blank.
+
+On the sign-in page, choose **Forgot password?** and enter the account email. The email link expires after 30 minutes and requires JavaScript to open. A successful reset invalidates older links and existing sign-in sessions, then sends a confirmation email. Delivery runs in a bounded background queue in the app process. If the app stops before delivery, request another link after restarting it.
 
 To enable OCR for scanned PDF pages, put the [English Tesseract language data](https://github.com/tesseract-ocr/tessdata_fast/blob/main/eng.traineddata) at `instance/tessdata/eng.traineddata`, or set `TESSDATA_PREFIX` to an existing trained-data directory.
 

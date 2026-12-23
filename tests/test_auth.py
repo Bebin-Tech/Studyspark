@@ -268,3 +268,88 @@ def test_activity_log_and_security_headers(app):
         event = db.session.scalar(db.select(ActivityLog))
         assert event.event == "document_uploaded"
         assert db.session.connection().exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
+
+@pytest.fixture
+def smtp_inbox(app):
+    from email import policy
+    from email.parser import BytesParser
+    from queue import Queue
+    from socketserver import StreamRequestHandler, TCPServer
+    from threading import Thread
+
+    messages = Queue()
+
+    class SMTPHandler(StreamRequestHandler):
+        def handle(self):
+            self.wfile.write(b"220 local SMTP test server\r\n")
+            for line in self.rfile:
+                command = line.split(maxsplit=1)[0].upper()
+                if command == b"QUIT":
+                    self.wfile.write(b"221 Bye\r\n")
+                    return
+                if command == b"DATA":
+                    self.wfile.write(b"354 End with a dot\r\n")
+                    data = bytearray()
+                    for chunk in self.rfile:
+                        if chunk == b".\r\n":
+                            break
+                        data.extend(chunk)
+                    messages.put(BytesParser(policy=policy.default).parsebytes(bytes(data)))
+                self.wfile.write(b"250 OK\r\n")
+
+    with TCPServer(("127.0.0.1", 0), SMTPHandler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        app.config.update(RESET_BASE_URL="https://study.example.test", SMTP_HOST="127.0.0.1",
+                          SMTP_PORT=server.server_address[1], SMTP_SECURITY="plain",
+                          SMTP_FROM="study@example.test", SMTP_USERNAME="", SMTP_PASSWORD="")
+        try:
+            yield messages
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_password_reset_email_round_trip(app, smtp_inbox):
+    from urllib.parse import urlsplit
+
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    reset_client = app.test_client()
+    assert b"Forgot password?" in reset_client.get("/login").data
+    assert reset_client.post("/forgot-password", data={"email": "student@example.com"}).status_code == 400
+    known = submit(reset_client, "/forgot-password", email="STUDENT@example.com")
+    unknown = submit(reset_client, "/forgot-password", email="unknown@example.com")
+    assert known.status_code == unknown.status_code == 200
+    confirmation = b"If an account uses that email address, a reset link will be sent."
+    assert confirmation in known.data and confirmation in unknown.data
+
+    email = smtp_inbox.get(timeout=10)
+    assert email["To"] == "student@example.com"
+    assert email["Subject"] == "Reset your StudySpark password"
+    link = urlsplit(re.search(r"https://\S+", email.get_content())[0])
+    assert (link.netloc, link.path) == ("study.example.test", "/reset")
+    assert link.fragment and not link.query
+    assert b"password_reset.js" in reset_client.get(link.path).data
+
+    password = "a new email reset password"
+    mismatch = submit(reset_client, link.path, reset_token=link.fragment, password=password, confirm_password="wrong")
+    assert mismatch.status_code == 400
+    assert link.fragment.encode() in mismatch.data
+    reset = submit(reset_client, link.path, reset_token=link.fragment, password=password, confirm_password=password)
+    assert reset.status_code == 303
+    assert submit(reset_client, link.path, reset_token=link.fragment, password=password, confirm_password=password).status_code == 400
+    assert client.get("/profile").status_code == 302
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 401
+    assert submit(client, "/login", email="student@example.com", password=password).status_code == 303
+    notice = smtp_inbox.get(timeout=10)
+    assert notice["Subject"] == "Your StudySpark password was reset"
+    assert password not in notice.get_content()
+    assert smtp_inbox.empty()
+
+
+def test_password_reset_rejects_unconfigured_mail(app):
+    app.config["SMTP_HOST"] = ""
+    client = app.test_client()
+    assert submit(client, "/forgot-password", email="student@example.com").status_code == 503
