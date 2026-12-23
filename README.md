@@ -64,6 +64,8 @@ The dashboard and Analytics page calculate progress from saved documents, summar
 
 **Live OpenAI integration (user-verified).** The user ran the verification script from PowerShell with synthetic notes, a separate Flask session, and a temporary SQLite database. All three checks passed. The summary was generated and saved, the quiz was generated and graded with a saved score, and the study assistant answered a question and a follow-up using the notes and conversation context.
 
+**Live Study tools generation (user-verified).** The user ran the six checks from PowerShell against the isolated preview on port 5001, using a separate test account and synthetic notes. Flashcards, missing-point detection, notes comparison, answer feedback, real-world examples, and exam study plans all passed.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m flask --app run db check
