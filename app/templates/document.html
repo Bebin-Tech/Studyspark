@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ document.title }} · StudySpark{% endblock %}
+{% block content %}
+<h1>{{ document.title }}</h1>
+<section class="panel">
+  <p>{{ document.filename }} · {{ document.created_at.date() }}{% if document.subject %} · {{ document.subject.name }}{% endif %}</p>
+  <p><a href="{{ url_for('documents.download', document_id=document.id) }}">Download original</a></p>
+  <h2>Extracted text</h2>
+  <pre>{{ document.content.text }}</pre>
+  <form action="{{ url_for('documents.delete', document_id=document.id) }}" method="post" data-confirm-delete>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button>Delete document</button>
+  </form>
+</section>
+<script defer src="{{ url_for('static', filename='js/documents.js') }}"></script>
+{% endblock %}

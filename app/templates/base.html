@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}StudySpark{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <a class="brand" href="{{ url_for('index') }}"><span aria-hidden="true">✦</span> StudySpark</a>
+    {% if current_user.is_authenticated %}
+    <nav aria-label="Workspace">
+      <a href="{{ url_for('dashboard.home') }}"{% if request.endpoint == 'dashboard.home' %} aria-current="page"{% endif %}>Overview</a>
+      <a href="{{ url_for('documents.library') }}">Documents</a>
+      <a href="{{ url_for('auth.profile') }}"{% if request.endpoint == 'auth.profile' %} aria-current="page"{% endif %}>Profile</a>
+    </nav>
+    {% endif %}
+  </aside>
+  <main>{% block content %}{% endblock %}</main>
+</div>
+</body>
+</html>

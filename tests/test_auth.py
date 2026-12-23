@@ -68,3 +68,40 @@ def test_reset_is_single_use_and_revokes_sessions(app):
     assert reset_client.get(path).status_code == 400
     assert client.get("/profile").status_code == 302
     assert submit(client, "/login", email="student@example.com", password=new_password).status_code == 303
+
+def test_dashboard_uses_signed_in_profile(app):
+    client = app.test_client()
+    assert client.get("/dashboard").status_code == 302
+    assert register(client).status_code == 303
+    response = submit(client, "/login", email="student@example.com", password=PASSWORD)
+    assert response.location == "/dashboard"
+    response = client.get(response.location)
+    assert b"Welcome, Student." in response.data
+    assert b"student@example.com" in response.data
+
+def test_document_upload_search_download_and_isolation(app):
+    from io import BytesIO
+
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    assert submit(client, "/documents/", file=(BytesIO(b"bad"), "notes.exe")).status_code == 400
+    uploaded = submit(client, "/documents/", title="Cell biology", subject="Science",
+                      file=(BytesIO(b"Cells make up living organisms."), "notes.txt"))
+    assert uploaded.status_code == 303
+    path = uploaded.location
+    assert b"Cells make up living organisms." in client.get(path).data
+    assert b"Cell biology" in client.get("/documents/?q=Science").data
+    assert b"1 uploaded" in client.get("/dashboard").data
+    assert client.get(path + "/download").data == b"Cells make up living organisms."
+
+    other = app.test_client()
+    assert submit(other, "/register", full_name="Other", email="other@example.com",
+                  password=PASSWORD, confirm_password=PASSWORD).status_code == 303
+    assert submit(other, "/login", email="other@example.com", password=PASSWORD).status_code == 303
+    assert other.get(path).status_code == 404
+    assert other.get(path + "/download").status_code == 404
+    assert b"Cell biology" not in other.get("/documents/").data
+    token = re.search(r'name="csrf_token" value="([^"]+)"', client.get(path).get_data(as_text=True))[1]
+    assert client.post(path + "/delete", data={"csrf_token": token}).status_code == 303
+    assert client.get(path).status_code == 404

@@ -1,9 +1,6 @@
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StudySpark · {{ mode|capitalize }}</title>
-<main>
+{% extends 'base.html' %}
+{% block content %}
+<section class="panel">
 <h1>{{ {"login": "Sign in", "register": "Create account", "profile": "Your profile", "reset": "Reset password"}[mode] }}</h1>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 <form method="post">
@@ -29,4 +26,5 @@
 </form>
 {% elif mode == "login" %}<a href="{{ url_for('auth.register') }}">Create account</a>
 {% else %}<a href="{{ url_for('auth.sign_in') }}">Sign in</a>{% endif %}
-</main>
+</section>
+{% endblock %}

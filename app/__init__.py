@@ -25,7 +25,11 @@ def create_app(test_config=None):
     limiter.init_app(app)
 
     from app.routes.auth import auth
+    from app.routes.dashboard import dashboard
     app.register_blueprint(auth)
+    app.register_blueprint(dashboard)
+    from app.routes.documents import documents
+    app.register_blueprint(documents)
 
     @app.before_request
     def invalidate_reset_sessions():
@@ -35,7 +39,7 @@ def create_app(test_config=None):
 
     @app.get("/")
     def index():
-        return redirect(url_for("auth.profile" if current_user.is_authenticated else "auth.sign_in"))
+        return redirect(url_for("dashboard.home" if current_user.is_authenticated else "auth.sign_in"))
 
     @app.get("/api/health")
     def health():

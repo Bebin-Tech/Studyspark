@@ -2,6 +2,8 @@
 
 StudySpark is a local Flask application under development. Students can register, sign in, edit their profile, and sign out. Flask-Migrate manages the SQLite schema.
 
+The dashboard shows the signed-in student's uploaded document count and recent notes. The document library supports PDF, DOCX, and UTF-8 TXT uploads, search by title or subject, extracted text preview, original downloads, and deletion. Originals and extracted text are stored together in the database.
+
 ## Local setup with PowerShell
 
 ```powershell
@@ -18,6 +20,8 @@ Open [the health endpoint](http://127.0.0.1:5000/api/health) to check the server
 Open [StudySpark](http://127.0.0.1:5000) to create an account.
 
 Password reset tokens expire after 30 minutes. A successful reset invalidates the token and existing sessions. A future email integration can issue links using `issue_reset_token`.
+
+To enable OCR for scanned PDF pages, install Tesseract language data and set `TESSDATA_PREFIX` to the directory containing the trained data before starting Flask.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest

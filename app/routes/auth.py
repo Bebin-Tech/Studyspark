@@ -55,7 +55,7 @@ def sign_in():
     session.clear()
     login_user(user)
     session["password_version"] = user.reset_version
-    return redirect(url_for("auth.profile"), code=303)
+    return redirect(url_for("dashboard.home"), code=303)
 
 
 @auth.post("/logout")
