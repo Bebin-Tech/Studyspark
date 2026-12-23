@@ -24,6 +24,7 @@ class Document(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
     updated_at = db.Column(db.DateTime, nullable=False, server_default=func.now(), onupdate=func.now())
     subject = db.relationship(Subject)
+    conversation = db.relationship('Conversation', uselist=False, cascade='all, delete-orphan')
     quizzes = db.relationship('Quiz', cascade='all, delete-orphan', order_by='Quiz.id.desc()')
     summaries = db.relationship('Summary', cascade='all, delete-orphan', order_by='Summary.id.desc()')
     content = db.relationship("ExtractedContent", uselist=False, cascade="all, delete-orphan")

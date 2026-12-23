@@ -165,3 +165,22 @@ def test_quiz_keeps_answers_private_and_stores_score(app, monkeypatch):
     with app.app_context():
         attempt = db.session.scalar(db.select(QuizAttempt))
         assert (attempt.score, attempt.total) == (1, 1)
+
+def test_assistant_persists_context_and_clears(app, monkeypatch):
+    from io import BytesIO
+    from unittest.mock import Mock
+
+    answer = Mock(return_value="The notes describe cells.")
+    monkeypatch.setattr("app.routes.assistant.answer_question", answer)
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    document = submit(client, "/documents/", file=(BytesIO(b"Cells are the units of life."), "biology.txt")).location
+    path = document + "/assistant"
+    assert submit(client, path, question="What do these notes cover?").status_code == 303
+    assert b"The notes describe cells." in client.get(path).data
+    assert submit(client, path, question="Explain that.").status_code == 303
+    assert len(answer.call_args.args[1]) == 2
+    token = re.search(r'name="csrf_token" value="([^"]+)"', client.get(path).get_data(as_text=True))[1]
+    assert client.post(path + "/clear", data={"csrf_token": token}).status_code == 303
+    assert b"The notes describe cells." not in client.get(path).data

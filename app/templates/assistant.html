@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Study assistant · StudySpark{% endblock %}
+{% block content %}
+<h1>Study assistant</h1>
+<p><a href="{{ url_for('documents.detail', document_id=document.id) }}">{{ document.title }}</a></p>
+<section class="panel">
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <ol class="chat-log">
+    {% for item in messages %}
+    <li>
+      <strong>{{ "You" if item.role == "student" else "StudySpark" }}</strong>
+      <p class="message">{{ item.body }}</p>
+      {% if item.role == "assistant" %}
+      <button type="button" data-copy hidden>Copy</button>
+      <button type="button" data-read hidden>Read aloud</button>
+      {% endif %}
+    </li>
+    {% else %}<li>Ask a question about your notes.</li>{% endfor %}
+  </ol>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Question <textarea name="question" rows="3" maxlength="2000" required></textarea></label>
+    <label id="voice-language" hidden>Voice language <select><option value="en-US">English</option><option value="ta-IN">Tamil</option></select></label>
+    <button type="button" id="dictate" hidden>Dictate</button>
+    <p>Questions and extracted notes are sent to OpenAI.</p>
+    <button>Ask</button>
+  </form>
+  {% if messages %}
+  <form method="post" action="{{ url_for('assistant.clear', document_id=document.id) }}" id="clear-chat">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Clear conversation</button>
+  </form>
+  {% endif %}
+  <p id="voice-status" role="status"></p>
+</section>
+<script defer src="{{ url_for('static', filename='js/assistant.js') }}"></script>
+{% endblock %}
