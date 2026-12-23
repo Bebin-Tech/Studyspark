@@ -416,6 +416,32 @@ def test_study_tools_save_outputs_and_enforce_document_ownership(app, monkeypatc
     assert ai.call_count == 7
 
 
+def test_free_exam_plan_saves_a_schedule_when_ai_is_unavailable(app, monkeypatch):
+    from datetime import date, timedelta
+    from io import BytesIO
+    from unittest.mock import Mock
+
+    from app.services.ai_service import AIUnavailable
+
+    app.config["AI_PROVIDER"] = "openrouter-free"
+    provider = Mock(side_effect=AIUnavailable("Provider timeout"))
+    monkeypatch.setattr("app.services.study_service.generate", provider)
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    notes = b"The nucleus stores the genome."
+    document = submit(client, "/documents/", file=(BytesIO(notes), "cells.txt")).location
+    today = date.today()
+    exam = today + timedelta(days=7)
+    result = submit(client, document + "/study", kind="plan", language="en", exam_date=exam.isoformat())
+    assert result.status_code == 303
+    page = client.get(result.location).data
+    assert b"The AI provider was unavailable" in page
+    assert notes in page
+    assert all(day.isoformat().encode() in page for day in (today, today + timedelta(days=3), exam))
+    assert provider.call_args.kwargs == {"max_output_tokens": 1200, "deadline": 15}
+
+
 def test_revision_schedule_adds_planner_tasks_once(app):
     from datetime import date, timedelta
     from io import BytesIO

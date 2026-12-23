@@ -15,6 +15,9 @@
     {% if aid.content.comparison %}<p>{{ document.title }} and {{ aid.content.comparison }}</p>{% endif %}
     {% if aid.content.concept %}<p>{{ aid.content.concept }}</p>{% endif %}
     {% if aid.content.exam_date %}<p>Exam date {{ aid.content.exam_date }}</p>{% endif %}
+    {% if aid.content.notes_based_plan %}
+      <p>{{ 'The AI provider was unavailable. This schedule uses your notes and exam date.' if aid.language == 'en' else 'AI சேவை கிடைக்கவில்லை. இந்த அட்டவணை உங்கள் குறிப்புகளையும் தேர்வுத் தேதியையும் பயன்படுத்துகிறது.' }}</p>
+    {% endif %}
     {% if aid.content.question %}
     <h2>{{ aid.content.question }}</h2>
     <p class="message">{{ aid.content.answer }}</p>
