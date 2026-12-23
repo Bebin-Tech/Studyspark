@@ -66,6 +66,8 @@ The dashboard and Analytics page calculate progress from saved documents, summar
 
 **Live Study tools generation (user-verified).** The user ran the six checks from PowerShell against the isolated preview on port 5001, using a separate test account and synthetic notes. Flashcards, missing-point detection, notes comparison, answer feedback, real-world examples, and exam study plans all passed.
 
+**Live password reset email (user-verified).** The user ran the SMTP verification script from PowerShell against the isolated preview on port 5001 with a separate test account. Both the password reset email and the confirmation email arrived. The reset link worked once, and the new password worked at sign-in.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m flask --app run db check
