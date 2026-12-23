@@ -4,6 +4,8 @@ StudySpark is a Flask study application. Students can register, sign in, edit th
 
 The [production StudySpark app](https://studyspark-dusky-six.vercel.app) runs on Vercel with PostgreSQL, Redis rate limiting, and OpenRouter free inference. Exam study plans fall back to a schedule based on the student's notes and exam date when the free AI provider misses its deadline.
 
+The 70-page project report is available as a [PDF](output/pdf/StudySpark%20Project%20Report%2070%20Pages.pdf) and an [editable Word document](output/docx/StudySpark%20Project%20Report%2070%20Pages.docx). Pages 1–65 cover the documentation and references. Pages 66–70 contain selected project code.
+
 The dashboard shows the signed-in student's uploaded document count and recent notes. The document library supports PDF, DOCX, and UTF-8 TXT uploads, search by title or subject, extracted text preview, original downloads, and deletion. Originals and extracted text are stored together in the database.
 
 Set `OPENAI_API_KEY` in `.env` to enable summaries and optionally set `OPENAI_MODEL`. Open a document to choose its summary length and language. Generating another summary keeps previous versions. Each saved summary can be edited and downloaded as a PDF.
