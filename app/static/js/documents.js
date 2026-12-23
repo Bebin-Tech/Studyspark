@@ -1,6 +1,6 @@
 const deletion = document.querySelector("[data-confirm-delete]");
 deletion?.addEventListener("submit", event => {
-  if (!window.confirm("Delete this document?")) event.preventDefault();
+  if (!window.confirm(deletion.dataset.confirmDelete || "Delete this document?")) event.preventDefault();
 });
 
 const form = document.querySelector("#upload-form");

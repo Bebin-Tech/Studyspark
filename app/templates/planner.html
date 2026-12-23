@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Planner · StudySpark{% endblock %}
+{% block content %}
+<h1>Study planner</h1>
+<section class="panel">
+  <h2>Add task</h2>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <form method="post">{% include "task_fields.html" %}<button>Add task</button></form>
+</section>
+<section class="panel">
+  <h2>Your tasks</h2>
+  <p>{{ counts['Pending'] }} pending · {{ counts['In Progress'] }} in progress · {{ counts['Completed'] }} completed</p>
+  <form method="get">
+    <label>View <select name="view">
+      {% for option, label in [('upcoming', 'All deadlines'), ('day', 'Day'), ('week', 'Week'), ('calendar', 'Calendar')] %}
+      <option value="{{ option }}"{% if view == option %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select></label>
+    <label>Date <input type="date" name="date" value="{{ selected }}" required></label>
+    <button>Show tasks</button>
+  </form>
+  {% if weeks %}
+  <table class="calendar">
+    <caption>{{ selected.strftime('%B %Y') }}</caption>
+    <thead><tr>{% for day in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<th scope="col">{{ day }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for week in weeks %}<tr>{% for day in week %}
+      <td>{% if day.month == selected.month %}<a href="{{ url_for('planner.index', view='day', date=day) }}">{{ day.day }}{% if per_day[day] %}<small> ({{ per_day[day] }})</small>{% endif %}</a>{% endif %}</td>
+    {% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  <ul>{% for task in listed %}
+    <li><a href="{{ url_for('planner.edit', task_id=task.id) }}">{{ task.title }}</a> · {{ task.due_date }} · {{ task.priority }} · {{ task.status }}</li>
+  {% else %}<li>No tasks in this view.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

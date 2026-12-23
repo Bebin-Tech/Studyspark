@@ -32,3 +32,5 @@ To enable OCR for scanned PDF pages, install Tesseract language data and set `TE
 Generate practice quizzes from a document with the same OpenAI configuration. StudySpark grades answers on the server and saves each submitted attempt.
 
 Open the study assistant from any document to ask follow-up questions about its extracted text. Conversations are stored locally and can be cleared. Voice input and read-aloud appear when the browser supports them.
+
+Use the planner to add tasks with due dates, priorities, and statuses. The day, week, and calendar filters show tasks for the selected date.

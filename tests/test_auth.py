@@ -184,3 +184,21 @@ def test_assistant_persists_context_and_clears(app, monkeypatch):
     token = re.search(r'name="csrf_token" value="([^"]+)"', client.get(path).get_data(as_text=True))[1]
     assert client.post(path + "/clear", data={"csrf_token": token}).status_code == 303
     assert b"The notes describe cells." not in client.get(path).data
+
+def test_planner_create_edit_calendar_and_delete(app):
+    import datetime
+
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    day = datetime.date.today().isoformat()
+    task = {"title": "Review cells", "due_date": day, "priority": "High", "status": "Pending"}
+    assert submit(client, "/planner", **task).status_code == 303
+    assert b"Review cells" in client.get(f"/planner?view=week&date={day}").data
+    assert b"<table" in client.get(f"/planner?view=calendar&date={day}").data
+    task["status"] = "Completed"
+    assert submit(client, "/planner/1", **task).status_code == 303
+    assert b"1 completed" in client.get("/planner").data
+    token = re.search(r'name="csrf_token" value="([^"]+)"', client.get("/planner/1").get_data(as_text=True))[1]
+    assert client.post("/planner/1/delete", data={"csrf_token": token}).status_code == 303
+    assert client.get("/planner/1").status_code == 404

@@ -1,0 +1,9 @@
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Task <input name="title" maxlength="160" value="{{ task.title if task else '' }}" required></label>
+<label>Due date <input name="due_date" type="date" value="{{ task.due_date if task else today }}" required></label>
+<label>Priority <select name="priority">{% for priority in priorities %}
+  <option{% if priority == (task.priority if task else 'Medium') %} selected{% endif %}>{{ priority }}</option>
+{% endfor %}</select></label>
+<label>Status <select name="status">{% for status in statuses %}
+  <option{% if task and status == task.status %} selected{% endif %}>{{ status }}</option>
+{% endfor %}</select></label>
