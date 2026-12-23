@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}PDF Summarizer · StudySpark{% endblock %}
+{% block content %}
+<h1>PDF Summarizer</h1>
+<section class="panel">
+  <p>Upload an unlocked PDF with up to 100 pages and a size of {{ config.MAX_UPLOAD_BYTES // 1048576 }} MB or less. Scanned pages use English OCR.</p>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="drop-zone">Choose a PDF <input name="file" type="file" accept=".pdf,application/pdf" required></label>
+    {% include "summary_options.html" %}
+    <button>Generate PDF summary</button>
+  </form>
+</section>
+{% endblock %}

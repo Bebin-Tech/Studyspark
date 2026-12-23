@@ -31,6 +31,8 @@ def extract_text(filename, original):
             text = "\n".join(paragraphs)
         else:
             with pymupdf.open(stream=original, filetype="pdf") as pdf:
+                if not pdf.is_pdf:
+                    raise ValueError("Choose a valid PDF file.")
                 if pdf.needs_pass or len(pdf) > 100:
                     raise ValueError("Use an unlocked PDF with at most 100 pages.")
                 pages = []

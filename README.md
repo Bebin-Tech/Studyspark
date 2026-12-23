@@ -8,7 +8,7 @@ The 70-page project report is available as a [PDF](output/pdf/StudySpark%20Proje
 
 The dashboard shows the signed-in student's uploaded document count and recent notes. The document library supports PDF, DOCX, and UTF-8 TXT uploads, search by title or subject, extracted text preview, original downloads, and deletion. Originals and extracted text are stored together in the database.
 
-Set `OPENAI_API_KEY` in `.env` to enable summaries and optionally set `OPENAI_MODEL`. Open a document to choose its summary length and language. Generating another summary keeps previous versions. Each saved summary can be edited and downloaded as a PDF.
+Set `OPENAI_API_KEY` in `.env` to enable summaries and optionally set `OPENAI_MODEL`. Use **PDF Summarizer** to upload a PDF and generate a summary in one submission, or open a saved document to generate a summary from it. Both paths offer English and Tamil and three lengths. Generating another summary keeps previous versions. Each saved summary can be edited and downloaded as a PDF. If PDF summarisation fails after upload, retry from the saved document.
 
 ## Local setup with PowerShell
 

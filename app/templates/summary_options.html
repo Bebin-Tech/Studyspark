@@ -1,0 +1,14 @@
+<label>Length
+  <select name="length">
+    {% for length in ['short', 'medium', 'detailed'] %}
+      <option value="{{ length }}"{% if request.form.get('length', 'medium') == length %} selected{% endif %}>{{ length|capitalize }}</option>
+    {% endfor %}
+  </select>
+</label>
+<label>Language
+  <select name="language">
+    <option value="en">English</option>
+    <option value="ta"{% if request.form.get('language') == 'ta' %} selected{% endif %}>Tamil</option>
+  </select>
+</label>
+<p>Generating a summary sends the extracted notes to {{ config.AI_PROVIDER_LABEL }}.</p>

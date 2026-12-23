@@ -137,6 +137,49 @@ def test_summary_generation_history_edit_and_pdf(app, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY")
     assert client.post(document + "/summaries", data=options).status_code == 503
 
+def test_pdf_summarizer_uploads_generates_and_keeps_pdf_on_provider_failure(app, monkeypatch):
+    from io import BytesIO
+    from unittest.mock import Mock
+    from urllib.parse import urlsplit
+
+    import pymupdf
+
+    from app.models.documents import Document
+    from app.models.summaries import Summary
+    from app.services.ai_service import AIUnavailable
+
+    path = "/pdf-summarizer"
+    client = app.test_client()
+    assert client.get(path).status_code == 302
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    assert b"PDF Summarizer" in client.get(path).data
+    assert submit(client, path, length="short", language="en", file=(BytesIO(b"notes"), "notes.txt")).status_code == 400
+    assert submit(client, path, length="invalid", language="en").status_code == 400
+
+    with pymupdf.open() as pdf:
+        pdf.new_page().insert_text((72, 72), "Cells are the units of life.")
+        original = pdf.tobytes()
+    generate = Mock(side_effect=["Cells form the basis of life.", AIUnavailable("Try again shortly.")])
+    monkeypatch.setattr("app.services.summary_service.generate", generate)
+
+    result = submit(client, path, length="short", language="ta", file=(BytesIO(original), "notes.PDF"))
+    assert result.status_code == 303 and result.location.startswith("/summaries/")
+    assert "Tamil" in generate.call_args.args[0] and "about 200 words" in generate.call_args.args[0]
+    assert "Cells are the units of life." in generate.call_args.args[1]
+    assert b"Cells form the basis of life." in client.get(result.location).data
+    assert client.get(result.location + "/pdf").data.startswith(b"%PDF-")
+
+    fallback = submit(client, path, length="medium", language="en", file=(BytesIO(original), "retry.pdf"))
+    target = urlsplit(fallback.location)
+    assert fallback.status_code == 303 and target.fragment == "study-summaries"
+    assert b"Your PDF was saved." in client.get(target.path).data
+    assert client.get(target.path + "/download").data == original
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count(Document.id))) == 2
+        assert db.session.scalar(db.select(db.func.count(Summary.id))) == 1
+
+
 def test_quiz_keeps_answers_private_and_stores_score(app, monkeypatch):
     from io import BytesIO
     from app.models.quizzes import QuizAttempt

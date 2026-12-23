@@ -18,6 +18,23 @@ def owned_document(document_id):
     return db.one_or_404(db.select(Document).filter_by(id=document_id, user_id=current_user.id))
 
 
+def read_upload(upload, title="", *, pdf_only=False):
+    if not upload or not upload.filename:
+        raise ValueError("Choose a file to upload.")
+    filename = secure_filename(upload.filename)
+    title = title or Path(filename).stem
+    if not filename or len(filename) > 255 or not 1 <= len(title) <= 160:
+        raise ValueError("Check the filename, title, and subject lengths.")
+    if pdf_only and Path(filename).suffix.lower() != ".pdf":
+        raise ValueError("Choose a PDF file to summarise.")
+    limit = current_app.config["MAX_UPLOAD_BYTES"]
+    original = upload.stream.read(limit + 1)
+    if not original or len(original) > limit:
+        raise ValueError(f"Choose a nonempty file no larger than {limit // (1024 * 1024)} MB.")
+    return Document(user_id=current_user.id, title=title, filename=filename, original=original,
+                    content=ExtractedContent(text=extract_text(filename, original)))
+
+
 @documents.route("/", methods=["GET", "POST"])
 @login_required
 @limiter.limit("12/minute", methods=["POST"])
@@ -31,21 +48,11 @@ def library():
     files = db.session.scalars(selection.order_by(Document.created_at.desc(), Document.id.desc())).all()
     if request.method == "GET":
         return render_template("documents.html", files=files, query=query)
-    upload = request.files.get("file")
-    title = request.form.get("title", "").strip()
     subject_name = request.form.get("subject", "").strip()
     try:
-        if not upload or not upload.filename:
-            raise ValueError("Choose a file to upload.")
-        filename = secure_filename(upload.filename)
-        title = title or Path(filename).stem
-        if not filename or len(filename) > 255 or not 1 <= len(title) <= 160 or len(subject_name) > 80:
+        if len(subject_name) > 80:
             raise ValueError("Check the filename, title, and subject lengths.")
-        limit = current_app.config["MAX_UPLOAD_BYTES"]
-        original = upload.stream.read(limit + 1)
-        if not original or len(original) > limit:
-            raise ValueError(f"Choose a nonempty file no larger than {limit // (1024 * 1024)} MB.")
-        extracted = extract_text(filename, original)
+        document = read_upload(request.files.get("file"), request.form.get("title", "").strip())
     except ValueError as exc:
         return render_template("documents.html", files=files, query=query, error=str(exc)), 400
 
@@ -59,8 +66,7 @@ def library():
                     db.session.add(subject)
             except IntegrityError:
                 subject = db.session.scalar(db.select(Subject).filter_by(user_id=current_user.id, name=subject_name))
-    document = Document(user_id=current_user.id, subject=subject, title=title, filename=filename,
-                        original=original, content=ExtractedContent(text=extracted))
+    document.subject = subject
     db.session.add(document)
     record_activity(current_user.id, "document_uploaded")
     db.session.commit()
