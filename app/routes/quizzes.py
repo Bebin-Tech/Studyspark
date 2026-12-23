@@ -1,6 +1,7 @@
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from app.models.activity import record_activity
 from app.extensions import db, limiter
 from app.models.documents import Document
 from app.models.quizzes import Quiz, QuizAnswer, QuizAttempt, QuizQuestion
@@ -51,6 +52,7 @@ def take(quiz_id):
     attempt = QuizAttempt(quiz_id=quiz.id, score=sum(answer.correct for answer in answers),
                           total=len(answers), answers=answers)
     db.session.add(attempt)
+    record_activity(current_user.id, "quiz_submitted")
     db.session.commit()
     return redirect(url_for("quizzes.result", attempt_id=attempt.id), code=303)
 

@@ -36,3 +36,13 @@ Open the study assistant from any document to ask follow-up questions about its 
 Use the planner to add tasks with due dates, priorities, and statuses. The day, week, and calendar filters show tasks for the selected date.
 
 The dashboard and Analytics page calculate progress from saved documents, summaries, quiz attempts, and planner tasks. The Analytics page provides a downloadable A4 report and chart data tables. Chart rendering uses Chart.js.
+
+## Verification
+
+```powershell
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m flask --app run db check
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Automated tests use isolated SQLite databases and mock the AI calls. For an end-to-end OpenAI check, configure a working API key and generate a summary or quiz from a short test document. Chart rendering requires access to the Chart.js CDN. The underlying data tables are available offline.

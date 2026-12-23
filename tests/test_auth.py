@@ -231,3 +231,40 @@ def test_analytics_and_report_use_saved_records(app):
     with pymupdf.open(stream=report.data, filetype="pdf") as pdf:
         body = "".join(page.get_text() for page in pdf)
     assert "Student" in body and "Biology: 75.0%" in body and "Completed: 1" in body
+
+def test_pdf_docx_and_corrupt_extraction():
+    from io import BytesIO
+    import pymupdf
+    from docx import Document
+    from app.services.document_service import extract_text
+
+    doc = Document()
+    doc.add_paragraph("DOCX study notes")
+    buffer = BytesIO()
+    doc.save(buffer)
+    assert extract_text("notes.docx", buffer.getvalue()) == "DOCX study notes"
+    with pymupdf.open() as pdf:
+        pdf.new_page().insert_text((50, 50), "PDF study notes")
+        assert extract_text("notes.pdf", pdf.tobytes()) == "PDF study notes"
+    for filename in ("broken.pdf", "broken.docx", "broken.txt"):
+        with pytest.raises(ValueError):
+            extract_text(filename, b"\xff\x00")
+
+
+def test_activity_log_and_security_headers(app):
+    from io import BytesIO
+    from app.models.activity import ActivityLog
+
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    assert submit(client, "/documents/", file=(BytesIO(b"private notes"), "notes.txt")).status_code == 303
+    dashboard = client.get("/dashboard")
+    assert b"Document uploaded" in dashboard.data
+    assert dashboard.headers["Cache-Control"] == "private, no-store"
+    assert dashboard.headers["X-Content-Type-Options"] == "nosniff"
+    assert "frame-ancestors 'none'" in dashboard.headers["Content-Security-Policy"]
+    with app.app_context():
+        event = db.session.scalar(db.select(ActivityLog))
+        assert event.event == "document_uploaded"
+        assert db.session.connection().exec_driver_sql("PRAGMA foreign_keys").scalar() == 1

@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pymupdf
 from docx import Document
+from docx.opc.exceptions import PackageNotFoundError
+from lxml.etree import XMLSyntaxError
 
 MAX_UPLOAD = 12 * 1024 * 1024
 MAX_TEXT = 500_000
@@ -39,7 +41,8 @@ def extract_text(filename, original):
                         page_text = page.get_text(textpage=page.get_textpage_ocr(dpi=150, full=True, tessdata=tessdata))
                     pages.append(page_text)
                 text = "\n".join(pages)
-    except (UnicodeError, OSError, RuntimeError, zipfile.BadZipFile, ValueError, KeyError) as exc:
+    except (UnicodeError, OSError, RuntimeError, zipfile.BadZipFile,
+            ValueError, KeyError, PackageNotFoundError, XMLSyntaxError) as exc:
         raise ValueError("The document could not be read. Check its format and size.") from exc
     text = text.strip()
     if not text or len(text) > MAX_TEXT:

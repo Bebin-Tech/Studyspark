@@ -2,6 +2,7 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 from app.extensions import db
+from app.models.activity import ActivityLog
 from app.models.documents import Document, Subject
 from app.models.planner import Task
 from app.models.quizzes import Quiz, QuizAttempt
@@ -39,6 +40,7 @@ def snapshot(user_id):
         by_subject[subject or "Uncategorized"].append(percentage)
         by_date[scored_on].append(percentage)
         recent.append({"id": attempt.id, "title": title, "date": scored_on.isoformat(), "score": percentage})
+    activity_log = db.session.scalars(db.select(ActivityLog).filter_by(user_id=user_id).order_by(ActivityLog.id.desc()).limit(5)).all()
     statuses = Counter(task.status for task in tasks)
     return {
         "documents": len(documents), "summaries": len(summary_dates), "attempts": len(attempts),
@@ -48,7 +50,7 @@ def snapshot(user_id):
         "subjects": {name: average(values) for name, values in sorted(by_subject.items())},
         "week_scores": {day.isoformat(): average(by_date[day]) for day in week},
         "month_scores": {day.isoformat(): average(by_date[day]) for day in month},
-        "week_activity": {day.isoformat(): activity[day] for day in week},
+        "recent_activity": activity_log, "week_activity": {day.isoformat(): activity[day] for day in week},
     }
 
 

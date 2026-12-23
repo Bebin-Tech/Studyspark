@@ -3,6 +3,7 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, jsonify, redirect, session, url_for
 from flask_login import current_user, logout_user
+from sqlalchemy import event
 
 from app.extensions import csrf, db, limiter, login, migrate
 
@@ -18,6 +19,10 @@ def create_app(test_config=None):
     os.makedirs(app.instance_path, exist_ok=True)
 
     db.init_app(app)
+    with app.app_context():
+        engine = db.engine
+        if engine.dialect.name == "sqlite":
+            event.listen(engine, "connect", enable_sqlite_foreign_keys)
     migrate.init_app(app, db)
     login.init_app(app)
     login.login_view = "auth.sign_in"
@@ -55,4 +60,21 @@ def create_app(test_config=None):
     def health():
         return jsonify(status="ok")
 
+    @app.after_request
+    def response_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; "
+            "object-src 'none'; base-uri 'none'; form-action 'self'"
+        )
+        if response.mimetype == "text/html":
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
+
     return app
+
+
+def enable_sqlite_foreign_keys(connection, _):
+    connection.execute("PRAGMA foreign_keys=ON")

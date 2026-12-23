@@ -1,6 +1,7 @@
 from flask import Blueprint, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
+from app.models.activity import record_activity
 from app.extensions import db, limiter
 from app.models.documents import Document
 from app.models.summaries import Summary
@@ -26,6 +27,7 @@ def create(document_id):
         return render_template("document.html", document=document, error=str(exc)), 503
     summary = Summary(document_id=document.id, length=length, language=language, body=body)
     db.session.add(summary)
+    record_activity(current_user.id, "summary_generated")
     db.session.commit()
     return redirect(url_for("summaries.detail", summary_id=summary.id), code=303)
 

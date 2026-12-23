@@ -32,7 +32,13 @@
   <section class="panel">
     <h2>Learning progress</h2>
     <p>{{ stats.week_activity.values()|sum }} uploads, summaries, and quiz attempts in the last 7 days.</p>
+    <ul>{% for activity in stats.recent_activity %}
+      <li>{{ activity.event.replace('_', ' ')|capitalize }} · {{ activity.created_at.date() }}</li>
+    {% endfor %}</ul>
     <a href="{{ url_for('analytics.overview') }}">View analytics</a>
   </section>
+  {% with title='Weekly quiz scores', kind='line', data=stats.week_scores %}{% include "chart.html" %}{% endwith %}
+  {% with title='Weekly study activity', kind='bar', data=stats.week_activity %}{% include "chart.html" %}{% endwith %}
 </div>
+{% include "chart_scripts.html" %}
 {% endblock %}

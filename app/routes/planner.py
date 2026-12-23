@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from app.models.activity import record_activity
 from app.extensions import db
 from app.models.planner import Task
 
@@ -38,6 +39,7 @@ def index():
         values = read_task()
         if values:
             db.session.add(Task(user_id=current_user.id, **values))
+            record_activity(current_user.id, "task_added")
             db.session.commit()
             return redirect(url_for("planner.index"), code=303)
         error = "Enter a valid title, due date, priority, and status."

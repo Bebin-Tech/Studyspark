@@ -6,6 +6,7 @@ from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
 
+from app.models.activity import record_activity
 from app.extensions import db, limiter
 from app.models.documents import Document, ExtractedContent, Subject
 from app.services.document_service import MAX_UPLOAD, extract_text
@@ -60,6 +61,7 @@ def library():
     document = Document(user_id=current_user.id, subject=subject, title=title, filename=filename,
                         original=original, content=ExtractedContent(text=extracted))
     db.session.add(document)
+    record_activity(current_user.id, "document_uploaded")
     db.session.commit()
     return redirect(url_for("documents.detail", document_id=document.id), code=303)
 

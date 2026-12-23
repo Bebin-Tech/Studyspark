@@ -1,0 +1,8 @@
+<section class="panel chart-panel">
+  <h2>{{ title }}</h2>
+  <canvas hidden aria-label="{{ title }}" role="img" data-chart="{{ kind }}" data-values="{{ data|tojson|forceescape }}" data-title="{{ title }}"></canvas>
+  <details open>
+    <summary>View data</summary>
+    <dl>{% for label, value in data.items() %}<dt>{{ label }}</dt><dd>{{ value if value is not none else '—' }}</dd>{% else %}<dt>No quiz attempts yet.</dt>{% endfor %}</dl>
+  </details>
+</section>
