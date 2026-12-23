@@ -80,7 +80,9 @@ Vercel previews accept uploads up to 4 MiB and include the English OCR data. The
 
 **Redesigned main app smoke test (user-verified).** The user ran the updated guarded upgrade script from PowerShell on port 5000. The separate HTTP session passed the health check, redesigned sign-in, registration, and password reset pages, styling and password visibility script checks, and the protected dashboard redirect.
 
-**Vercel preview smoke test.** A separate HTTP session verified account registration and sign-in, access isolation, TXT and DOCX uploads, scanned PDF OCR, original downloads, revision scheduling, and PDF reports. Saved flashcards, Tamil PDF text, and quiz grading were verified with synthetic records in the preview PostgreSQL database. Live OpenAI generation and SMTP delivery require credentials in the preview environment and were not verified on Vercel.
+**Vercel preview smoke test.** A separate HTTP session verified account registration and sign-in, access isolation, TXT and DOCX uploads, scanned PDF OCR, original downloads, revision scheduling, and PDF reports. Saved flashcards, Tamil PDF text, and quiz grading were verified with synthetic records in the preview PostgreSQL database. Live AI generation remains pending because the AI Gateway credit balance was zero.
+
+**Vercel SMTP sandbox test.** Both password reset emails arrived in a temporary Ethereal inbox through the deployed Vercel Queues worker. The reset link worked once, revoked the old session, and allowed sign-in with the new password. The sandbox captures test messages. For delivery to student inboxes, configure a transactional SMTP provider and a verified sending address. [Ethereal testing guide](https://nodemailer.com/guides/testing-with-ethereal)
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
