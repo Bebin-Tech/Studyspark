@@ -264,6 +264,7 @@ def test_activity_log_and_security_headers(app):
     assert b"Document uploaded" in dashboard.data
     assert dashboard.headers["Cache-Control"] == "private, no-store"
     assert dashboard.headers["X-Content-Type-Options"] == "nosniff"
+    assert dashboard.headers["Referrer-Policy"] == "same-origin"
     assert "frame-ancestors 'none'" in dashboard.headers["Content-Security-Policy"]
     with app.app_context():
         event = db.session.scalar(db.select(ActivityLog))
