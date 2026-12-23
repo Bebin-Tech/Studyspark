@@ -1,14 +1,44 @@
-from flask import Flask, jsonify
+import os
+
+from dotenv import load_dotenv
+from flask import Flask, jsonify, redirect, session, url_for
+from flask_login import current_user, logout_user
+
+from app.extensions import csrf, db, limiter, login, migrate
 
 
 def create_app(test_config=None):
+    load_dotenv()
     app = Flask(__name__, instance_relative_config=True)
-    app.config.from_object('config.Config')
+    app.config.from_object("config.Config")
     if test_config is not None:
         app.config.update(test_config)
+    if not app.secret_key:
+        raise RuntimeError("Set SECRET_KEY in .env before starting StudySpark.")
+    os.makedirs(app.instance_path, exist_ok=True)
 
-    @app.get('/api/health')
+    db.init_app(app)
+    migrate.init_app(app, db)
+    login.init_app(app)
+    login.login_view = "auth.sign_in"
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    from app.routes.auth import auth
+    app.register_blueprint(auth)
+
+    @app.before_request
+    def invalidate_reset_sessions():
+        if current_user.is_authenticated and session.get("password_version") != current_user.reset_version:
+            logout_user()
+            session.clear()
+
+    @app.get("/")
+    def index():
+        return redirect(url_for("auth.profile" if current_user.is_authenticated else "auth.sign_in"))
+
+    @app.get("/api/health")
     def health():
-        return jsonify(status='ok')
+        return jsonify(status="ok")
 
     return app

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudySpark · {{ mode|capitalize }}</title>
+<main>
+<h1>{{ {"login": "Sign in", "register": "Create account", "profile": "Your profile", "reset": "Reset password"}[mode] }}</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if mode in ("register", "profile") %}
+  <label>Full name <input name="full_name" required maxlength="120" autocomplete="name" value="{{ current_user.profile.full_name if mode == 'profile' else '' }}"></label>
+  {% endif %}
+  {% if mode in ("login", "register") %}
+  <label>Email <input name="email" required maxlength="254" type="email" autocomplete="email"></label>
+  {% endif %}
+  {% if mode != "profile" %}
+  <label>Password <input name="password" type="password" required maxlength="128" autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}"></label>
+  {% endif %}
+  {% if mode in ("register", "reset") %}
+  <label>Confirm password <input name="confirm_password" type="password" required maxlength="128" autocomplete="new-password"></label>
+  {% endif %}
+  <button>{{ "Sign in" if mode == "login" else "Save" }}</button>
+</form>
+{% if mode == "profile" %}
+<p>{{ current_user.email }}</p>
+<form method="post" action="{{ url_for('auth.sign_out') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Sign out</button>
+</form>
+{% elif mode == "login" %}<a href="{{ url_for('auth.register') }}">Create account</a>
+{% else %}<a href="{{ url_for('auth.sign_in') }}">Sign in</a>{% endif %}
+</main>
