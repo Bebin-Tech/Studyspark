@@ -70,6 +70,8 @@ The dashboard and Analytics page calculate progress from saved documents, summar
 
 **Main app upgrade and smoke test (user-verified).** The user ran the guarded upgrade script from PowerShell and restarted the main app on port 5000. The separate HTTP session passed the health, sign-in page, password reset form, updated notes-audio script, and protected dashboard redirect checks.
 
+**Redesigned main app smoke test (user-verified).** The user ran the updated guarded upgrade script from PowerShell on port 5000. The separate HTTP session passed the health check, redesigned sign-in, registration, and password reset pages, styling and password visibility script checks, and the protected dashboard redirect.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m flask --app run db check
