@@ -4,21 +4,35 @@
 <header class="page-header">
   <p class="eyebrow">Your study workspace</p>
   <h1>Welcome, {{ current_user.profile.full_name }}.</h1>
-</header>
-<section class="panel" aria-labelledby="account-title">
-  <h2 id="account-title">Your account</h2>
   <p>{{ current_user.email }}</p>
-  <p>Member since {{ current_user.created_at.strftime('%B %Y') }}</p>
-  <a class="button" href="{{ url_for('auth.profile') }}">Manage profile</a>
-</section>
-<section class="panel">
-  <h2>Recent documents</h2>
-  <p>{{ document_total }} uploaded</p>
-  <ul>
-    {% for file in recent_documents %}
-    <li><a href="{{ url_for('documents.detail', document_id=file.id) }}">{{ file.title }}</a></li>
-    {% else %}<li>Upload notes to start your library.</li>{% endfor %}
-  </ul>
-  <a class="button" href="{{ url_for('documents.library') }}">Open library</a>
-</section>
+  <a class="button" href="{{ url_for('documents.library') }}">Upload notes</a>
+  <a class="button" href="{{ url_for('planner.index') }}">Plan study time</a>
+</header>
+{% include "metrics.html" %}
+<div class="chart-grid">
+  <section class="panel">
+    <h2>Recent documents</h2>
+    <p>{{ stats.documents }} uploaded</p>
+    <ul>{% for file in stats.recent_documents %}
+      <li><a href="{{ url_for('documents.detail', document_id=file.id) }}">{{ file.title }}</a></li>
+    {% else %}<li>Upload notes to start your library.</li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    <h2>Recent quiz results</h2>
+    <ul>{% for attempt in stats.recent_quizzes %}
+      <li><a href="{{ url_for('quizzes.result', attempt_id=attempt.id) }}">{{ attempt.title }}</a> · {{ attempt.score }}%</li>
+    {% else %}<li>Complete a quiz to see your results here.</li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    <h2>Upcoming tasks</h2>
+    <ul>{% for task in stats.upcoming %}
+      <li><a href="{{ url_for('planner.edit', task_id=task.id) }}">{{ task.title }}</a> · {{ task.due_date }}</li>
+    {% else %}<li>No open study tasks.</li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    <h2>Learning progress</h2>
+    <p>{{ stats.week_activity.values()|sum }} uploads, summaries, and quiz attempts in the last 7 days.</p>
+    <a href="{{ url_for('analytics.overview') }}">View analytics</a>
+  </section>
+</div>
 {% endblock %}

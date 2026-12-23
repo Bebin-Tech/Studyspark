@@ -38,6 +38,8 @@ def create_app(test_config=None):
     app.register_blueprint(assistant)
     from app.routes.planner import planner
     app.register_blueprint(planner)
+    from app.routes.analytics import analytics
+    app.register_blueprint(analytics)
 
     @app.before_request
     def invalidate_reset_sessions():

@@ -34,3 +34,5 @@ Generate practice quizzes from a document with the same OpenAI configuration. St
 Open the study assistant from any document to ask follow-up questions about its extracted text. Conversations are stored locally and can be cleared. Voice input and read-aloud appear when the browser supports them.
 
 Use the planner to add tasks with due dates, priorities, and statuses. The day, week, and calendar filters show tasks for the selected date.
+
+The dashboard and Analytics page calculate progress from saved documents, summaries, quiz attempts, and planner tasks. The Analytics page provides a downloadable A4 report and chart data tables. Chart rendering uses Chart.js.

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Analytics · StudySpark{% endblock %}
+{% block content %}
+<h1>Learning analytics</h1>
+<p><a class="button" href="{{ url_for('analytics.report') }}">Download progress report</a></p>
+{% include "metrics.html" %}
+<div class="chart-grid">
+  {% for title, kind, data in [
+    ('Quiz scores · Last 7 days', 'line', stats.week_scores),
+    ('Quiz scores · Last 30 days', 'line', stats.month_scores),
+    ('Subject performance', 'bar', stats.subjects),
+    ('Task status', 'doughnut', stats.statuses),
+    ('Learning activity · Last 7 days', 'bar', stats.week_activity)
+  ] %}
+  <section class="panel chart-panel">
+    <h2>{{ title }}</h2>
+    <canvas hidden aria-label="{{ title }}" role="img" data-chart="{{ kind }}" data-values="{{ data|tojson|forceescape }}" data-title="{{ title }}"></canvas>
+    <details open>
+      <summary>View data</summary>
+      <dl>{% for label, value in data.items() %}<dt>{{ label }}</dt><dd>{{ value if value is not none else '—' }}</dd>{% else %}<dt>No quiz attempts yet.</dt>{% endfor %}</dl>
+    </details>
+  </section>
+  {% endfor %}
+</div>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script defer src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

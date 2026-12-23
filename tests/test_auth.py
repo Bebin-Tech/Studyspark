@@ -202,3 +202,32 @@ def test_planner_create_edit_calendar_and_delete(app):
     token = re.search(r'name="csrf_token" value="([^"]+)"', client.get("/planner/1").get_data(as_text=True))[1]
     assert client.post("/planner/1/delete", data={"csrf_token": token}).status_code == 303
     assert client.get("/planner/1").status_code == 404
+
+def test_analytics_and_report_use_saved_records(app):
+    from datetime import date
+    from app.models.planner import Task
+    from app.models.documents import Document, ExtractedContent, Subject
+    from app.models.quizzes import Quiz, QuizAttempt
+    import pymupdf
+
+    client = app.test_client()
+    assert client.get("/analytics/report").status_code == 302
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    with app.app_context():
+        user_id = db.session.scalar(db.select(User.id))
+        document = Document(user_id=user_id, filename="biology.txt", title="Cells", original=b"notes",
+                            content=ExtractedContent(text="notes"), subject=Subject(user_id=user_id, name="Biology"))
+        document.quizzes.append(Quiz(difficulty="medium", language="en", attempts=[QuizAttempt(score=3, total=4)]))
+        db.session.add_all([document, Task(user_id=user_id, title="Study cells", due_date=date.today(),
+                                          priority="High", status="Completed")])
+        db.session.commit()
+    analytics = client.get("/analytics").data
+    assert b"75.0%" in analytics and b"Biology" in analytics
+    dashboard = client.get("/dashboard").data
+    assert b"75.0%" in dashboard and b"Cells" in dashboard
+    report = client.get("/analytics/report")
+    assert report.mimetype == "application/pdf"
+    with pymupdf.open(stream=report.data, filetype="pdf") as pdf:
+        body = "".join(page.get_text() for page in pdf)
+    assert "Student" in body and "Biology: 75.0%" in body and "Completed: 1" in body

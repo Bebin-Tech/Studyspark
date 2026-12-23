@@ -15,6 +15,7 @@
       <a href="{{ url_for('dashboard.home') }}"{% if request.endpoint == 'dashboard.home' %} aria-current="page"{% endif %}>Overview</a>
       <a href="{{ url_for('documents.library') }}">Documents</a>
       <a href="{{ url_for('planner.index') }}">Planner</a>
+      <a href="{{ url_for('analytics.overview') }}">Analytics</a>
       <a href="{{ url_for('auth.profile') }}"{% if request.endpoint == 'auth.profile' %} aria-current="page"{% endif %}>Profile</a>
     </nav>
     {% endif %}

@@ -46,3 +46,10 @@ button:disabled { opacity: .55; cursor: default; }
 .message { white-space: pre-wrap; }
 .calendar { width: 100%; border-collapse: collapse; text-align: center; }
 .calendar th, .calendar td { padding: .3rem .1rem; border: 1px solid #e4e5f0; }
+.metrics, .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.metrics > div { padding: .8rem 1rem; background: white; border: 1px solid #e4e5f0; border-radius: .7rem; }
+.metrics dd { font-weight: 800; font-size: 1.7rem; margin: 0; }
+.chart-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.chart-grid .panel { margin: 0; max-width: none; min-width: 0; }
+.chart-panel dl { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; }
+.chart-panel dd { margin: 0; }
