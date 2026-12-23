@@ -503,3 +503,32 @@ def test_vercel_requires_persistent_storage_and_sets_https_defaults(monkeypatch)
     assert app.test_client().get("/api/health").json == {"status": "ok"}
     with app.app_context():
         assert db.engine.url.drivername == "postgresql+psycopg"
+
+def test_free_ai_route_cannot_fall_back_to_openai(app, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from app.services.ai_service import AIUnavailable, generate
+
+    app.config["AI_PROVIDER"] = "openrouter-free"
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
+    monkeypatch.setenv("OPENAI_MODEL", "paid-model")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-openrouter-key")
+    client_factory = MagicMock()
+    request = client_factory.return_value.__enter__.return_value.responses.create
+    request.return_value = SimpleNamespace(status="completed", output_text="Synthetic answer")
+    monkeypatch.setattr("app.services.ai_service.OpenAI", client_factory)
+
+    with app.app_context():
+        assert generate("Use these notes", "Synthetic notes", max_output_tokens=100) == "Synthetic answer"
+        client_factory.assert_called_once_with(
+            api_key="test-openrouter-key", timeout=50, max_retries=1, base_url="https://openrouter.ai/api/v1",
+        )
+        request.assert_called_once_with(
+            model="openrouter/free", instructions="Use these notes", input="Synthetic notes",
+            max_output_tokens=100, store=False,
+        )
+        monkeypatch.delenv("OPENROUTER_API_KEY")
+        with pytest.raises(AIUnavailable, match="Configure OPENROUTER_API_KEY"):
+            generate("Use these notes", "Synthetic notes")
+        assert request.call_count == 1

@@ -26,7 +26,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Length <select name="length"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="detailed">Detailed</option></select></label>
     <label>Language <select name="language"><option value="en">English</option><option value="ta">Tamil</option></select></label>
-    <p>Generating a summary sends the extracted notes to OpenAI.</p>
+    <p>Generating a summary sends the extracted notes to {{ config.AI_PROVIDER_LABEL }}.</p>
     <button>{{ "Generate another summary" if document.summaries else "Generate summary" }}</button>
   </form>
   {% if document.summaries %}
@@ -46,7 +46,7 @@
     <label>Type <select name="kind"><option value="mcq">Multiple choice</option><option value="tf">True/False</option><option value="blank">Fill in the blank</option><option value="short">Short answer</option></select></label>
     <label>Difficulty <select name="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
     <label>Language <select name="language"><option value="en">English</option><option value="ta">Tamil</option></select></label>
-    <p>Generating a quiz sends the extracted notes to OpenAI.</p>
+    <p>Generating a quiz sends the extracted notes to {{ config.AI_PROVIDER_LABEL }}.</p>
     <button>Generate quiz</button>
   </form>
   {% if document.quizzes %}

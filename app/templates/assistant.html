@@ -22,7 +22,7 @@
     <label>Question <textarea name="question" rows="3" maxlength="2000" required></textarea></label>
     <label id="voice-language" hidden>Voice language <select><option value="en-US">English</option><option value="ta-IN">Tamil</option></select></label>
     <button type="button" id="dictate" hidden>Dictate</button>
-    <p>Questions and extracted notes are sent to OpenAI.</p>
+    <p>Questions and extracted notes are sent to {{ config.AI_PROVIDER_LABEL }}.</p>
     <button>Ask</button>
   </form>
   {% if messages %}

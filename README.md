@@ -66,6 +66,8 @@ Run the database migration against the dedicated PostgreSQL database before depl
 
 Vercel previews accept uploads up to 4 MiB and include the English OCR data. The CLI upload excludes local environment files, databases, and test data. [Vercel function limits](https://vercel.com/docs/functions/limitations#request-body-size)
 
+To use free inference on the protected preview, set `AI_PROVIDER=openrouter-free` and add a secret `OPENROUTER_API_KEY` in the Preview environment. Redeploy to apply the settings. StudySpark sends these requests to the fixed `openrouter/free` router without a paid fallback. Use synthetic notes for preview checks. Free models are rate limited, and the generation forms identify the provider before sending notes. [OpenRouter free models](https://openrouter.ai/collections/free-models)
+
 ## Verification
 
 **Live microphone transcription (user-verified).** In the StudySpark assistant, the user clicked **Dictate** and spoke “StudySpark microphone test.” The **Question** field displayed that phrase and the status showed “Dictation added to your question.” The user left the question unsubmitted.

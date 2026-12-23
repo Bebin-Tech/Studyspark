@@ -7,7 +7,7 @@
 <div class="chart-grid">
   <section class="panel">
     <h2>Make study material</h2>
-    <p>AI tools send the selected notes and any text you enter to OpenAI.</p>
+    <p>AI tools send the selected notes and any text you enter to {{ config.AI_PROVIDER_LABEL }}.</p>
     {% for kind, (label, _) in tools.items() %}
     <details class="study-tool">
       <summary>{{ label }}</summary>

@@ -33,6 +33,7 @@ def create_app(test_config=None):
         SMTP_USERNAME=os.getenv("SMTP_USERNAME", ""),
         SMTP_PASSWORD=os.getenv("SMTP_PASSWORD", ""),
         SMTP_FROM=os.getenv("SMTP_FROM", ""),
+        AI_PROVIDER=os.getenv("AI_PROVIDER", "openai"),
         VERCEL_HOSTED=hosted,
         RATELIMIT_STORAGE_URI=rate_limit_storage or "memory://",
         MAX_UPLOAD_BYTES=4 * 1024 * 1024 if hosted else 12 * 1024 * 1024,
@@ -41,6 +42,10 @@ def create_app(test_config=None):
         app.config.update(test_config)
     if not app.secret_key:
         raise RuntimeError("Set SECRET_KEY in .env before starting StudySpark.")
+    app.config["AI_PROVIDER_LABEL"] = {
+        "openai": "OpenAI",
+        "openrouter-free": "OpenRouter and its free model provider",
+    }.get(app.config["AI_PROVIDER"], "the configured AI provider")
     database = make_url(app.config["SQLALCHEMY_DATABASE_URI"])
     if database.drivername in {"postgres", "postgresql"}:
         database = database.set(drivername="postgresql+psycopg")
