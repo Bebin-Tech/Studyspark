@@ -6,8 +6,14 @@
   <p>{{ document.filename }} · {{ document.created_at.date() }}{% if document.subject %} · {{ document.subject.name }}{% endif %}</p>
   <p><a href="{{ url_for('documents.download', document_id=document.id) }}">Download original</a></p>
   <p><a href="{{ url_for('assistant.chat', document_id=document.id) }}">Ask the study assistant</a></p>
+  <p><a class="button" href="{{ url_for('study.tools', document_id=document.id) }}">Study tools</a></p>
   <h2>Extracted text</h2>
-  <pre>{{ document.content.text }}</pre>
+  <div id="notes-audio" hidden>
+    <label>Reading language <select><option value="en-US">English</option><option value="ta-IN">Tamil</option></select></label>
+    <button type="button">Listen to notes</button>
+    <p role="status"></p>
+  </div>
+  <pre id="extracted-notes">{{ document.content.text }}</pre>
   <form action="{{ url_for('documents.delete', document_id=document.id) }}" method="post" data-confirm-delete>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button>Delete document</button>
@@ -52,4 +58,5 @@
   {% endif %}
 </section>
 <script defer src="{{ url_for('static', filename='js/documents.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/notes_audio.js') }}"></script>
 {% endblock %}

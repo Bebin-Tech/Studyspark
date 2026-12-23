@@ -54,6 +54,8 @@ def create_app(test_config=None):
     app.register_blueprint(planner)
     from app.routes.analytics import analytics
     app.register_blueprint(analytics)
+    from app.routes.study import study
+    app.register_blueprint(study)
 
     @app.before_request
     def invalidate_reset_sessions():

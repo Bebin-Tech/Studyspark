@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · StudySpark{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p><a href="{{ url_for('study.tools', document_id=document.id) }}">Back to study tools</a></p>
+<section class="panel" lang="{{ aid.language }}">
+  {% if aid.kind == 'flashcards' %}
+  <p>Try answering each question before revealing its answer.</p>
+  <ol class="flashcards">
+  {% for card in aid.content.cards %}
+    <li><details><summary>{{ card.front }}</summary><p>{{ card.back }}</p></details></li>
+  {% endfor %}
+  </ol>
+  {% else %}
+    {% if aid.content.comparison %}<p>{{ document.title }} and {{ aid.content.comparison }}</p>{% endif %}
+    {% if aid.content.concept %}<p>{{ aid.content.concept }}</p>{% endif %}
+    {% if aid.content.exam_date %}<p>Exam date {{ aid.content.exam_date }}</p>{% endif %}
+    {% if aid.content.question %}
+    <h2>{{ aid.content.question }}</h2>
+    <p class="message">{{ aid.content.answer }}</p>
+    <h2>Feedback</h2>
+    {% endif %}
+    <p class="message">{{ aid.content.text }}</p>
+  {% endif %}
+</section>
+{% endblock %}

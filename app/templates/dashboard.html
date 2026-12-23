@@ -19,9 +19,24 @@
   </section>
   <section class="panel">
     <h2>Recent quiz results</h2>
+    <p>{{ stats.correct_answers }} correct · {{ stats.incorrect_answers }} incorrect or unanswered</p>
     <ul>{% for attempt in stats.recent_quizzes %}
       <li><a href="{{ url_for('quizzes.result', attempt_id=attempt.id) }}">{{ attempt.title }}</a> · {{ attempt.score }}%</li>
     {% else %}<li>Complete a quiz to see your results here.</li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    <h2>What to study next</h2>
+    {% if stats.recommendation %}
+    <p>{% if stats.recommendation.score is not none %}Your latest score on this document was {{ stats.recommendation.score }}%.{% else %}Start with your most recent notes.{% endif %}</p>
+    <a href="{{ url_for('documents.detail', document_id=stats.recommendation.document.id) }}">{{ stats.recommendation.document.title }}</a>
+    {% else %}<p>Upload notes to get a study recommendation.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Learning rewards</h2>
+    <p>{{ stats.rewards.points }} points · {{ stats.rewards.streak }}-day quiz streak</p>
+    {% if stats.rewards.badges %}
+    <ul>{% for badge in stats.rewards.badges %}<li>{{ badge }}</li>{% endfor %}</ul>
+    {% else %}<p>Complete a quiz to earn your first badge.</p>{% endif %}
   </section>
   <section class="panel">
     <h2>Upcoming tasks</h2>

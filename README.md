@@ -50,6 +50,12 @@ Open the study assistant from any document to ask follow-up questions about its 
 
 Use the planner to add tasks with due dates, priorities, and statuses. The day, week, and calendar filters show tasks for the selected date.
 
+Open **Study tools** on a document to generate flashcards, find gaps in notes, compare two of your documents, get feedback on a practice answer, see real-world examples, or create an exam study plan. Generated material is saved with the source document. The same OpenAI configuration supports English and Tamil for these tools.
+
+**Schedule reviews** adds three planner tasks for days 1, 3, and 7 after the selected study date. The dashboard suggests a document to revisit based on the latest quiz scores, awards 10 points for each distinct completed quiz, and shows badges and a consecutive-day quiz streak. **Listen to notes** uses browser speech synthesis when available.
+
+For an existing installation, run `.\.venv\Scripts\python.exe -m flask --app run db upgrade` before starting the updated app.
+
 The dashboard and Analytics page calculate progress from saved documents, summaries, quiz attempts, and planner tasks. The Analytics page provides a downloadable A4 report and chart data tables. Chart rendering uses Chart.js.
 
 ## Verification

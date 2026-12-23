@@ -353,3 +353,95 @@ def test_password_reset_rejects_unconfigured_mail(app):
     app.config["SMTP_HOST"] = ""
     client = app.test_client()
     assert submit(client, "/forgot-password", email="student@example.com").status_code == 503
+
+def test_study_tools_save_outputs_and_enforce_document_ownership(app, monkeypatch):
+    import json
+    from datetime import date, timedelta
+    from io import BytesIO
+    from unittest.mock import Mock
+
+    from app.models.study import StudyAid
+
+    ai = Mock(side_effect=[
+        '[{"front": "What stores the genome?", "back": "The nucleus."}]',
+        "Flag the incomplete definition.",
+        "Both notes describe cells.",
+        "The answer correctly identifies the nucleus.",
+        "A library archive is an illustrative analogy.",
+        "Review cells before the exam.",
+        "invalid JSON",
+    ])
+    monkeypatch.setattr("app.services.study_service.generate", ai)
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    first = submit(client, "/documents/", file=(BytesIO(b"The nucleus stores the genome."), "cells.txt")).location
+    second = submit(client, "/documents/", file=(BytesIO(b"Cells contain organelles."), "organelles.txt")).location
+    path = first + "/study"
+    assert b"Study tools" in client.get(first).data
+    assert b"Listen to notes" in client.get(first).data
+    exam = (date.today() + timedelta(days=7)).isoformat()
+    cases = [
+        ("flashcards", {}, b"The nucleus."),
+        ("gaps", {}, b"Flag the incomplete definition."),
+        ("compare", {"other_id": second.rsplit("/", 1)[1]}, b"Both notes describe cells."),
+        ("evaluate", {"prompt": "Where is the genome stored?", "answer": "Nucleus"},
+         b"The answer correctly identifies the nucleus."),
+        ("examples", {"prompt": "Nucleus"}, b"A library archive is an illustrative analogy."),
+        ("plan", {"exam_date": exam}, b"Review cells before the exam."),
+    ]
+    results = []
+    for kind, fields, expected in cases:
+        response = submit(client, path, kind=kind, language="en", **fields)
+        assert response.status_code == 303
+        results.append(response.location)
+        assert expected in client.get(response.location).data
+    assert b"<details>" in client.get(results[0]).data
+    assert json.loads(ai.call_args_list[2].args[1])["comparison_notes"]["text"] == "Cells contain organelles."
+    assert json.loads(ai.call_args_list[3].args[1])["student_answer"] == "Nucleus"
+    assert json.loads(ai.call_args_list[5].args[1])["exam_date"] == exam
+    assert submit(client, path, kind="flashcards", language="en").status_code == 503
+    assert submit(client, path, kind="evaluate", language="en", prompt="A question").status_code == 400
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count(StudyAid.id))) == 6
+    other = app.test_client()
+    assert submit(other, "/register", full_name="Other", email="other@example.com",
+                  password=PASSWORD, confirm_password=PASSWORD).status_code == 303
+    assert submit(other, "/login", email="other@example.com", password=PASSWORD).status_code == 303
+    assert other.get(results[0]).status_code == 404
+    other_doc = submit(other, "/documents/", file=(BytesIO(b"Other notes."), "other.txt")).location
+    assert submit(other, other_doc + "/study", kind="compare", language="en",
+                  other_id=first.rsplit("/", 1)[1]).status_code == 404
+    assert ai.call_count == 7
+
+
+def test_revision_schedule_adds_planner_tasks_once(app):
+    from datetime import date, timedelta
+    from io import BytesIO
+    from app.models.planner import Task
+
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    document = submit(client, "/documents/", file=(BytesIO(b"Revision notes."), "revision.txt")).location
+    today = date.today()
+    for _ in range(2):
+        html = client.get(document + "/study").get_data(as_text=True)
+        token = re.search(r'name="csrf_token" value="([^"]+)"', html)[1]
+        response = client.post(document + "/revision", data={"csrf_token": token, "start_date": today.isoformat()})
+        assert response.status_code == 303
+        assert b"Review day 1" in client.get(response.location).data
+    with app.app_context():
+        dates = db.session.scalars(db.select(Task.due_date).order_by(Task.due_date)).all()
+        assert dates == [today + timedelta(days=offset) for offset in (1, 3, 7)]
+
+
+def test_reward_streak_and_points_use_distinct_quizzes():
+    from datetime import date, timedelta
+    from app.services.analytics_service import rewards
+
+    today = date.today()
+    days = {today - timedelta(days=offset) for offset in (1, 2, 3, 5)}
+    assert rewards({1, 2}, days, today) == {
+        "points": 20, "streak": 3, "badges": ["First quiz", "Three-day streak"],
+    }

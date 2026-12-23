@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Study tools · StudySpark{% endblock %}
+{% block content %}
+<h1>Study tools</h1>
+<p><a href="{{ url_for('documents.detail', document_id=document.id) }}">{{ document.title }}</a></p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<div class="chart-grid">
+  <section class="panel">
+    <h2>Make study material</h2>
+    <p>AI tools send the selected notes and any text you enter to OpenAI.</p>
+    {% for kind, (label, _) in tools.items() %}
+    <details class="study-tool">
+      <summary>{{ label }}</summary>
+      {% if kind == 'compare' and not alternatives %}
+      <p>Upload another document to compare your notes.</p>
+      {% else %}
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="kind" value="{{ kind }}">
+        {% if kind == 'compare' %}
+        <label>Compare with <select name="other_id" required>
+          <option value="">Choose a document</option>
+          {% for other in alternatives %}<option value="{{ other.id }}">{{ other.title }}</option>{% endfor %}
+        </select></label>
+        {% endif %}
+        {% if kind in ('evaluate', 'examples') %}
+        <label>{{ 'Question' if kind == 'evaluate' else 'Concept from the notes' }}
+          <input name="prompt" maxlength="1000" required></label>
+        {% endif %}
+        {% if kind == 'evaluate' %}
+        <label>Your answer <textarea name="answer" maxlength="5000" rows="5" required></textarea></label>
+        {% endif %}
+        {% if kind == 'plan' %}
+        <label>Exam date <input type="date" name="exam_date" required></label>
+        {% endif %}
+        <label>Language <select name="language"><option value="en">English</option><option value="ta">Tamil</option></select></label>
+        <button>{{ label }}</button>
+      </form>
+      {% endif %}
+    </details>
+    {% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Revision reminders</h2>
+    {% if revision %}
+    <p>Revision was scheduled from {{ revision.start_date }}.</p>
+    <a href="{{ url_for('planner.index') }}">Open your planner</a>
+    {% else %}
+    <p>Add three review tasks to your planner, {{ offsets[0] }}, {{ offsets[1] }}, and {{ offsets[2] }} days after you study these notes.</p>
+    <form method="post" action="{{ url_for('study.schedule', document_id=document.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Study date <input name="start_date" type="date" value="{{ today }}" min="{{ today }}" required></label>
+      <button>Schedule reviews</button>
+    </form>
+    {% endif %}
+    <h2>Saved study material</h2>
+    <ul>{% for aid in aids %}
+      <li><a href="{{ url_for('study.result', document_id=document.id, aid_id=aid.id) }}">{{ tools[aid.kind][0] }}</a> · {{ aid.created_at.date() }}</li>
+    {% else %}<li>Generated material appears here.</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}
