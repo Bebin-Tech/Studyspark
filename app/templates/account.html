@@ -1,38 +1,85 @@
 {% extends 'base.html' %}
-{% block content %}
-<section class="panel">
-<h1>{{ {"login": "Sign in", "register": "Create account", "profile": "Your profile", "reset": "Reset password", "forgot": "Forgot password"}[mode] }}</h1>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
-{% if email_link %}
-<p id="reset-link-error" role="alert" hidden>Open the password reset link from your email.</p>
-<noscript><p>Enable JavaScript to open your password reset link.</p></noscript>
+{% set headings = {"login": "Sign in", "register": "Create account", "profile": "Your profile", "reset": "Reset password", "forgot": "Forgot password"} %}
+{% set descriptions = {
+  "login": "Welcome back. Pick up where you left off.",
+  "register": "Create your workspace for notes, practice, and revision.",
+  "profile": "Manage the name shown in your workspace.",
+  "reset": "Choose a new password with at least 12 characters.",
+  "forgot": "Enter your account email to request a reset link."
+} %}
+{% block title %}{{ headings[mode] }} · StudySpark{% endblock %}
+{% block body_class %}{% if mode != 'profile' %}auth-page{% endif %}{% endblock %}
+{% block sidebar %}
+{% if mode == 'profile' %}{{ super() }}{% else %}
+<aside class="auth-hero">
+  <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">✦</span> StudySpark</a>
+  <div class="auth-hero-content">
+    <p class="auth-tagline">Make your notes<br> work for you.</p>
+    <p>Review a summary, try a quiz, and plan what to study next.</p>
+    <div class="study-art" aria-hidden="true">
+      <div class="art-orbit"></div>
+      <div class="art-sheet art-sheet-back"><i></i><i></i><i></i></div>
+      <div class="art-sheet art-sheet-front"><span>✦</span><i></i><i></i><i></i></div>
+      <div class="art-spark">✧</div>
+      <div class="art-check">✓</div>
+    </div>
+  </div>
+</aside>
 {% endif %}
-<form method="post">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  {% if email_link %}<input type="hidden" name="reset_token" value="{{ reset_token or '' }}">{% endif %}
-  {% if mode in ("register", "profile") %}
-  <label>Full name <input name="full_name" required maxlength="120" autocomplete="name" value="{{ current_user.profile.full_name if mode == 'profile' else '' }}"></label>
+{% endblock %}
+{% block content %}
+<section class="account-panel{% if mode == 'profile' %} panel{% endif %}" aria-labelledby="account-heading">
+  <header class="account-header">
+    <h1 id="account-heading">{{ headings[mode] }}</h1>
+    <p>{{ descriptions[mode] }}</p>
+  </header>
+  {% if error %}<p class="form-feedback" role="alert">{{ error }}</p>{% endif %}
+  {% if notice %}<p class="form-feedback" role="status">{{ notice }}</p>{% endif %}
+  {% if email_link %}
+  <p class="form-feedback" id="reset-link-error" role="alert" hidden>Open the password reset link from your email.</p>
+  <noscript><p>Enable JavaScript to open your password reset link.</p></noscript>
   {% endif %}
-  {% if mode in ("login", "register", "forgot") %}
-  <label>Email <input name="email" required maxlength="254" type="email" autocomplete="email"></label>
+  <form class="account-form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if email_link %}<input type="hidden" name="reset_token" value="{{ reset_token or '' }}">{% endif %}
+    {% if mode in ("register", "profile") %}
+    <label for="full-name">Full name
+      <input id="full-name" name="full_name" required maxlength="120" autocomplete="name" value="{{ current_user.profile.full_name if mode == 'profile' else request.form.get('full_name', '') }}">
+    </label>
+    {% endif %}
+    {% if mode in ("login", "register", "forgot") %}
+    <label for="email">Email
+      <input id="email" name="email" required maxlength="254" type="email" autocomplete="email" value="{{ request.form.get('email', '') }}">
+    </label>
+    {% endif %}
+    {% if mode in ("login", "register", "reset") %}
+    <div class="account-field">
+      <label for="password">Password</label>
+      <div class="password-field">
+        <input id="password" name="password" type="password" required maxlength="128"{% if mode != 'login' %} minlength="12"{% endif %} autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}">
+        <button class="password-toggle" type="button" aria-controls="password" hidden>Show password</button>
+      </div>
+      {% if mode == "login" %}<a class="account-recovery" href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>{% endif %}
+    </div>
+    {% endif %}
+    {% if mode in ("register", "reset") %}
+    <label for="confirm-password">Confirm password
+      <input id="confirm-password" name="confirm_password" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+    </label>
+    {% endif %}
+    <button class="account-submit" type="submit"{% if email_link and not reset_token %} disabled{% endif %}>{{ {"login": "Sign in", "register": "Create account", "profile": "Save profile", "reset": "Reset password", "forgot": "Send reset link"}[mode] }}</button>
+  </form>
+  {% if mode == "profile" %}
+  <p>{{ current_user.email }}</p>
+  <form method="post" action="{{ url_for('auth.sign_out') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button-secondary">Sign out</button>
+  </form>
+  {% elif mode == "login" %}
+  <p class="account-footer">New to StudySpark? <a href="{{ url_for('auth.register') }}">Create account</a></p>
+  {% else %}
+  <p class="account-footer"><a href="{{ url_for('auth.sign_in') }}">Back to sign in</a></p>
   {% endif %}
-  {% if mode in ("login", "register", "reset") %}
-  <label>Password <input name="password" type="password" required maxlength="128" autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}"></label>
-  {% endif %}
-  {% if mode in ("register", "reset") %}
-  <label>Confirm password <input name="confirm_password" type="password" required maxlength="128" autocomplete="new-password"></label>
-  {% endif %}
-  <button{% if email_link and not reset_token %} disabled{% endif %}>{{ "Sign in" if mode == "login" else "Send reset link" if mode == "forgot" else "Save" }}</button>
-</form>
-{% if mode == "profile" %}
-<p>{{ current_user.email }}</p>
-<form method="post" action="{{ url_for('auth.sign_out') }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Sign out</button>
-</form>
-{% elif mode == "login" %}<a href="{{ url_for('auth.register') }}">Create account</a>
-<a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
-{% else %}<a href="{{ url_for('auth.sign_in') }}">Sign in</a>{% endif %}
 </section>
+{% if mode in ("login", "register", "reset") %}<script defer src="{{ url_for('static', filename='js/account.js') }}"></script>{% endif %}
 {% if email_link %}<script defer src="{{ url_for('static', filename='js/password_reset.js') }}"></script>{% endif %}
 {% endblock %}

@@ -1,8 +1,16 @@
 <dl class="metrics">
-  <div><dt>Documents</dt><dd>{{ stats.documents }}</dd></div>
-  <div><dt>Summaries</dt><dd>{{ stats.summaries }}</dd></div>
-  <div><dt>Quiz attempts</dt><dd>{{ stats.attempts }}</dd></div>
-  <div><dt>Average score</dt><dd>{{ (stats.average|string + '%') if stats.average is not none else '—' }}</dd></div>
-  <div><dt>Pending tasks</dt><dd>{{ stats.statuses['Pending'] }}</dd></div>
-  <div><dt>Completed tasks</dt><dd>{{ stats.statuses['Completed'] }}</dd></div>
+  {% for label, value, icon, tone in [
+    ('Documents', stats.documents, '▤', 'lavender'),
+    ('Summaries', stats.summaries, '≡', 'mint'),
+    ('Quiz attempts', stats.attempts, '✓', 'peach'),
+    ('Average score', (stats.average|string + '%') if stats.average is not none else '—', '◈', 'lavender'),
+    ('Pending tasks', stats.statuses['Pending'], '◷', 'peach'),
+    ('Completed tasks', stats.statuses['Completed'], '✓', 'mint')
+  ] %}
+  <div>
+    <span class="stat-icon stat-{{ tone }}" aria-hidden="true">{{ icon }}</span>
+    <dt>{{ label }}</dt>
+    <dd>{{ value }}</dd>
+  </div>
+  {% endfor %}
 </dl>

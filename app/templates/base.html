@@ -3,24 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#201a3a">
   <title>{% block title %}StudySpark{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main-content">Skip to content</a>
 <div class="shell">
-  <aside>
-    <a class="brand" href="{{ url_for('index') }}"><span aria-hidden="true">✦</span> StudySpark</a>
+  {% block sidebar %}
+  <aside class="workspace-rail">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">✦</span> StudySpark</a>
     {% if current_user.is_authenticated %}
     <nav aria-label="Workspace">
-      <a href="{{ url_for('dashboard.home') }}"{% if request.endpoint == 'dashboard.home' %} aria-current="page"{% endif %}>Overview</a>
-      <a href="{{ url_for('documents.library') }}">Documents</a>
-      <a href="{{ url_for('planner.index') }}">Planner</a>
-      <a href="{{ url_for('analytics.overview') }}">Analytics</a>
-      <a href="{{ url_for('auth.profile') }}"{% if request.endpoint == 'auth.profile' %} aria-current="page"{% endif %}>Profile</a>
+      {% for endpoint, label, icon, groups in [
+        ('dashboard.home', 'Overview', '◈', ('dashboard',)),
+        ('documents.library', 'Documents', '▤', ('documents', 'study', 'assistant', 'summaries', 'quizzes')),
+        ('planner.index', 'Planner', '▦', ('planner',)),
+        ('analytics.overview', 'Analytics', '▥', ('analytics',)),
+        ('auth.profile', 'Profile', '◎', ('auth',))
+      ] %}
+      <a href="{{ url_for(endpoint) }}"{% if request.blueprint in groups %} aria-current="{{ 'page' if request.endpoint == endpoint else 'location' }}"{% endif %}><span class="nav-icon" aria-hidden="true">{{ icon }}</span>{{ label }}</a>
+      {% endfor %}
     </nav>
+    <a class="rail-account" href="{{ url_for('auth.profile') }}">
+      <span class="account-avatar" aria-hidden="true">{{ current_user.profile.full_name[0]|upper }}</span>
+      <span>{{ current_user.profile.full_name }}</span>
+    </a>
     {% endif %}
   </aside>
-  <main>{% block content %}{% endblock %}</main>
+  {% endblock %}
+  <main id="main-content">{% block content %}{% endblock %}</main>
 </div>
 </body>
 </html>
