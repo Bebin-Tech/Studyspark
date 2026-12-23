@@ -36,6 +36,7 @@ def create_app(test_config=None):
         AI_PROVIDER=os.getenv("AI_PROVIDER", "openai"),
         VERCEL_HOSTED=hosted,
         RATELIMIT_STORAGE_URI=rate_limit_storage or "memory://",
+        RATELIMIT_KEY_PREFIX="production" if hosted and os.getenv("VERCEL_ENV") == "production" else "",
         MAX_UPLOAD_BYTES=4 * 1024 * 1024 if hosted else 12 * 1024 * 1024,
     )
     if test_config is not None:
