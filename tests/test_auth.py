@@ -226,6 +226,7 @@ def test_analytics_and_report_use_saved_records(app):
     assert b"75.0%" in analytics and b"Biology" in analytics
     dashboard = client.get("/dashboard").data
     assert b"75.0%" in dashboard and b"Cells" in dashboard
+    assert b"10 points" in dashboard and b"1-day quiz streak" in dashboard
     report = client.get("/analytics/report")
     assert report.mimetype == "application/pdf"
     with pymupdf.open(stream=report.data, filetype="pdf") as pdf:
