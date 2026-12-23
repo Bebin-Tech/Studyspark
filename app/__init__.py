@@ -30,6 +30,8 @@ def create_app(test_config=None):
     app.register_blueprint(dashboard)
     from app.routes.documents import documents
     app.register_blueprint(documents)
+    from app.routes.summaries import summaries
+    app.register_blueprint(summaries)
 
     @app.before_request
     def invalidate_reset_sessions():

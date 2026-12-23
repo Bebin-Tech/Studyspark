@@ -35,3 +35,5 @@ button:hover, .button:hover { background: #4932ae; }
 .panel + .panel { margin-top: 1rem; }
 .drop-zone { padding: 1rem; border: 2px dashed #b9b6cb; border-radius: .75rem; }
 pre { font: inherit; white-space: pre-wrap; max-height: 28rem; overflow: auto; }
+select, textarea { padding: .55rem; border: 1px solid #b9b6cb; border-radius: .5rem; font: inherit; }
+textarea { width: 100%; resize: vertical; }

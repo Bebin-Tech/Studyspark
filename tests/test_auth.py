@@ -105,3 +105,34 @@ def test_document_upload_search_download_and_isolation(app):
     token = re.search(r'name="csrf_token" value="([^"]+)"', client.get(path).get_data(as_text=True))[1]
     assert client.post(path + "/delete", data={"csrf_token": token}).status_code == 303
     assert client.get(path).status_code == 404
+
+def test_summary_generation_history_edit_and_pdf(app, monkeypatch):
+    from io import BytesIO
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    client_factory = MagicMock()
+    create = client_factory.return_value.__enter__.return_value.responses.create
+    create.return_value = SimpleNamespace(status="completed", output_text="Introduction\nCells are the units of life.")
+    monkeypatch.setattr("app.services.ai_service.OpenAI", client_factory)
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    document = submit(client, "/documents/", file=(BytesIO(b"Cells are the units of life."), "biology.txt")).location
+    token = re.search(r'name="csrf_token" value="([^"]+)"', client.get(document).get_data(as_text=True))[1]
+    options = {"csrf_token": token, "length": "short", "language": "ta"}
+    first = client.post(document + "/summaries", data=options)
+    assert first.status_code == 303
+    assert "Tamil" in create.call_args.kwargs["instructions"]
+    assert "Cells are the units of life." in create.call_args.kwargs["input"]
+    assert create.call_args.kwargs["store"] is False
+    second = client.post(document + "/summaries", data=options)
+    assert second.status_code == 303
+    assert first.location != second.location
+    assert first.location.encode() in client.get(document).data
+    assert submit(client, first.location, body="Edited summary.").status_code == 303
+    assert b"Edited summary." in client.get(first.location).data
+    assert client.get(first.location + "/pdf").data.startswith(b"%PDF-")
+    monkeypatch.delenv("OPENAI_API_KEY")
+    assert client.post(document + "/summaries", data=options).status_code == 503

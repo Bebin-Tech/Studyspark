@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Summary · StudySpark{% endblock %}
+{% block content %}
+<h1>Study summary</h1>
+<section class="panel">
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <p><a href="{{ url_for('documents.detail', document_id=summary.document_id) }}">Back to notes and summary history</a></p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Summary <textarea name="body" rows="18" maxlength="30000" required>{{ summary.body }}</textarea></label>
+    <button>Save changes</button>
+  </form>
+  <a href="{{ url_for('summaries.pdf', summary_id=summary.id) }}">Download PDF</a>
+</section>
+{% endblock %}
