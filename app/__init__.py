@@ -32,6 +32,8 @@ def create_app(test_config=None):
     app.register_blueprint(documents)
     from app.routes.summaries import summaries
     app.register_blueprint(summaries)
+    from app.routes.quizzes import quizzes
+    app.register_blueprint(quizzes)
 
     @app.before_request
     def invalidate_reset_sessions():

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Quiz results · StudySpark{% endblock %}
+{% block content %}
+<h1>Quiz results</h1>
+<section class="panel">
+  <h2>{{ attempt.score }} / {{ attempt.total }} · {{ percentage }}%</h2>
+  <p>{{ "Strong performance" if percentage >= 80 else "Developing" if percentage >= 50 else "More practice recommended" }}</p>
+  <ol>
+    {% for answer in attempt.answers %}
+    <li>
+      <h3>{{ answer.question.prompt }}</h3>
+      <p>{{ "Correct" if answer.correct else "Incorrect" }} · Your answer: {{ answer.response or "Unanswered" }}</p>
+      <p>Correct answer: {{ answer.question.answer }}</p>
+      <p>{{ answer.question.explanation }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  <a href="{{ url_for('quizzes.take', quiz_id=attempt.quiz_id) }}">Try again</a>
+</section>
+{% endblock %}

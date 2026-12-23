@@ -136,3 +136,32 @@ def test_summary_generation_history_edit_and_pdf(app, monkeypatch):
     assert client.get(first.location + "/pdf").data.startswith(b"%PDF-")
     monkeypatch.delenv("OPENAI_API_KEY")
     assert client.post(document + "/summaries", data=options).status_code == 503
+
+def test_quiz_keeps_answers_private_and_stores_score(app, monkeypatch):
+    from io import BytesIO
+    from app.models.quizzes import QuizAttempt
+
+    monkeypatch.setattr("app.routes.quizzes.make_questions", lambda *args: [
+        {"prompt": "Name the basic unit of life.", "options": [], "answer": "Cell",
+         "explanation": "Cells are the basic units of living organisms."}
+    ])
+    client = app.test_client()
+    assert register(client).status_code == 303
+    assert submit(client, "/login", email="student@example.com", password=PASSWORD).status_code == 303
+    document = submit(client, "/documents/", file=(BytesIO(b"Cells are the units of life."), "biology.txt")).location
+    token = re.search(r'name="csrf_token" value="([^"]+)"', client.get(document).get_data(as_text=True))[1]
+    response = client.post(document + "/quizzes", data={
+        "csrf_token": token, "count": "1", "kind": "short", "difficulty": "easy", "language": "en",
+    })
+    assert response.status_code == 303
+    quiz = client.get(response.location)
+    assert b"Cell" not in quiz.data
+    assert b"living organisms" not in quiz.data
+    name = re.search(r'name="(q[0-9]+)"', quiz.get_data(as_text=True))[1]
+    result = submit(client, response.location, **{name: "cell."})
+    assert result.status_code == 303
+    content = client.get(result.location).data
+    assert b"100%" in content and b"living organisms" in content
+    with app.app_context():
+        attempt = db.session.scalar(db.select(QuizAttempt))
+        assert (attempt.score, attempt.total) == (1, 1)

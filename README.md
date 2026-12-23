@@ -28,3 +28,5 @@ To enable OCR for scanned PDF pages, install Tesseract language data and set `TE
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
+
+Generate practice quizzes from a document with the same OpenAI configuration. StudySpark grades answers on the server and saves each submitted attempt.

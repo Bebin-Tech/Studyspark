@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Quiz · StudySpark{% endblock %}
+{% block content %}
+<h1>Practice quiz</h1>
+<section class="panel">
+  <p><output id="timer" aria-label="Elapsed time"></output></p>
+  <form method="post" id="quiz-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for question in quiz.questions %}
+    <fieldset>
+      <legend>{{ loop.index }}. {{ question.prompt }}</legend>
+      {% for option in question.options %}
+      <label><input type="radio" name="q{{ question.id }}" value="{{ option }}"> {{ option }}</label>
+      {% else %}
+      <label>Answer <input name="q{{ question.id }}" maxlength="2000" autocomplete="off"></label>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+    <div id="quiz-nav" hidden>
+      <button type="button" id="previous">Previous</button>
+      <button type="button" id="next">Next</button>
+      <span id="position" aria-live="polite"></span>
+    </div>
+    <button>Submit quiz</button>
+  </form>
+</section>
+<script defer src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+{% endblock %}
