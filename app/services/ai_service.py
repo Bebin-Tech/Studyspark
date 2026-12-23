@@ -14,7 +14,7 @@ async def request_with_deadline(client_options, request_options, deadline):
         return await asyncio.wait_for(client.responses.create(**request_options), timeout=deadline)
 
 
-def generate(instructions, source, max_output_tokens=3500, *, deadline=None):
+def generate(instructions, source, max_output_tokens=3500, *, deadline=None, reasoning_effort=None):
     provider = current_app.config["AI_PROVIDER"]
     if provider == "openrouter-free":
         key_name = "OPENROUTER_API_KEY"
@@ -32,6 +32,8 @@ def generate(instructions, source, max_output_tokens=3500, *, deadline=None):
     client_options["api_key"] = key
     request_options = dict(model=model, instructions=instructions, input=source,
                            max_output_tokens=max_output_tokens, store=False)
+    if reasoning_effort is not None:
+        request_options["reasoning"] = {"effort": reasoning_effort}
     try:
         if deadline is None:
             with OpenAI(**client_options, timeout=50, max_retries=1) as client:

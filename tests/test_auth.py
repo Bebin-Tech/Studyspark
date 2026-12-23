@@ -180,6 +180,24 @@ def test_pdf_summarizer_uploads_generates_and_keeps_pdf_on_provider_failure(app,
         assert db.session.scalar(db.select(db.func.count(Summary.id))) == 1
 
 
+def test_free_pdf_summarizer_retries_an_incomplete_response(app, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from app.services.ai_service import AIUnavailable
+    from app.services.summary_service import summarize
+
+    app.config["AI_PROVIDER"] = "openrouter-free"
+    notes = SimpleNamespace(title="Library", content=SimpleNamespace(text="The library has seven rooms."))
+    provider = Mock(side_effect=[AIUnavailable("Incomplete response"), "The library has seven rooms."])
+    monkeypatch.setattr("app.services.summary_service.generate", provider)
+    with app.app_context():
+        assert summarize(notes, "short", "en", pdf_upload=True) == "The library has seven rooms."
+    assert provider.call_count == 2
+    assert provider.call_args.kwargs == {"max_output_tokens": 4500, "deadline": 35, "reasoning_effort": "low"}
+    assert "omit unsupported sections" in provider.call_args.args[0]
+
+
 def test_quiz_keeps_answers_private_and_stores_score(app, monkeypatch):
     from io import BytesIO
     from app.models.quizzes import QuizAttempt

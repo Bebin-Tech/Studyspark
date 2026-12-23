@@ -31,7 +31,7 @@ def pdf_summarizer():
     record_activity(current_user.id, "document_uploaded")
     db.session.commit()
     try:
-        body = summarize(document, length, language)
+        body = summarize(document, length, language, pdf_upload=True)
     except AIUnavailable as exc:
         flash(f"Your PDF was saved. {exc} You can retry below.", "summary_error")
         return redirect(url_for("documents.detail", document_id=document.id, _anchor="study-summaries"), code=303)
